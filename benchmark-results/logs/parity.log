@@ -1,0 +1,38 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "benchmarks/eval_generative_parity.py", "--mode", "dry-run", "--context-length", "4096", "--output", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\parity.json"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T16:47:42.095210+00:00
+
+{
+  "context_tokens": 4096,
+  "generative_parity": {
+    "cls_v2_p50_ms": 57.058,
+    "full_kv_p50_ms": 3070.834,
+    "max_new_tokens": 8,
+    "mean_next_token_kl_nats": 0.299032,
+    "median_next_token_kl_nats": 0.300077,
+    "multi_token_exact_agreement": 0.0208,
+    "num_probes": 6,
+    "top1_token_agreement": 0.0
+  },
+  "incremental_diff_update": {
+    "base_prefill_ms": 2709.814,
+    "base_uuid_preserved": true,
+    "diff_guard_retained": true,
+    "diff_tokens": 228,
+    "diff_update_ms": 41.884,
+    "diff_uuid_retained": true,
+    "register_bytes_flat_o1": true,
+    "speedup_vs_full_prefill": 64.7
+  },
+  "mode": "dry-run",
+  "model": "Qwen4HybridMiniModel(cpu-dry-run)",
+  "offset_mode": "byte_1to1",
+  "register_bytes": 65276,
+  "schema": "hybrid_cls_v2.generative_parity.v1",
+  "serving_router_checks": {
+    "long_context_backend": "cls_v2",
+    "multi_query_backend": "cls_v2",
+    "passed": true,
+    "short_single_shot_backend": "standard_kv"
+  }
+}

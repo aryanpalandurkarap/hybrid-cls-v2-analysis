@@ -1,0 +1,9 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "examples/quickstart_o1_memory.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T16:47:06.056364+00:00
+
+[O(1)] L= 1686 B | register=59,324 B (hippo=1,684 B) | status=WITHIN_CAPACITY | hippo_prefill_calls=1
+[O(1)] L= 6701 B | register=59,324 B (hippo=1,684 B) | status=WITHIN_CAPACITY | hippo_prefill_calls=1
+[NOISE] status=NOISE_SHED | noise_shed_ratio=1.00
+[SPILL] status=CAPACITY_EXCEEDED | evicted=30 | should_escalate_to_ol=True
+Quickstart PASS: flat O(1) memory, 100% noise shedding, and fail-closed SPILL verified.

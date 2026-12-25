@@ -1,0 +1,31 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "benchmarks/reproduce_o1_kvcache.py", "--mode", "dry-run", "--lengths", "4096,16384,65536,131072", "--output", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\structural.json"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T16:47:13.210352+00:00
+
+[OFFSETS L=4096] mode=byte_1to1 ids=4096 offs=0 text_chars=4096 sites=23
+[BENCH L=4096] reg=0.07MB kv_fp8=0.26MB prefill=2.58s mat=38.9ms q_p50=6.63ms flip=6/6 uuid=3/3 spill=WITHIN_CAPACITY(ev=0) vram_peak=0.00GiB
+[BENCH L=16384] reg=0.07MB kv_fp8=1.05MB prefill=1.38s mat=46.2ms q_p50=7.36ms flip=6/6 uuid=3/3 spill=WITHIN_CAPACITY(ev=0) vram_peak=0.00GiB
+[BENCH L=65536] reg=0.07MB kv_fp8=4.19MB prefill=3.12s mat=44.8ms q_p50=6.57ms flip=6/6 uuid=3/3 spill=WITHIN_CAPACITY(ev=0) vram_peak=0.00GiB
+[BENCH L=131072] reg=0.07MB kv_fp8=8.39MB prefill=5.25s mat=42.2ms q_p50=7.05ms flip=6/6 uuid=3/3 spill=WITHIN_CAPACITY(ev=0) vram_peak=0.00GiB
+==============================================================================================
+Hybrid CLS-v2 Benchmark [dry-run] | model=Qwen4HybridMiniModel(3xDeltaNet+1xGQA+4xMoE) | budget=32.0 MiB
+==============================================================================================
+  Length |   CLS-v2 Reg | Hippo % | Model FP8 KV | 35B BF16 KV |  Mat ms | Q p50 ms |  Flip |  UUID
+---------------------------------------------------------------------------------------------------
+    4096 |     63.7 KiB |   0.01% |    256.0 KiB |     1.0 GiB |   38.86 |     6.63 |  100% |  100%
+   16384 |     63.7 KiB |   0.01% |     1.00 MiB |     4.0 GiB |   46.23 |     7.37 |  100% |  100%
+   65536 |     63.7 KiB |   0.01% |     4.00 MiB |    16.0 GiB |   44.76 |     6.57 |  100% |  100%
+  131072 |     63.7 KiB |   0.01% |     8.00 MiB |    32.0 GiB |   42.16 |     7.05 |  100% |  100%
+----------------------------------------------------------------------------------------------
+6 Hard Verification Gates + Architecture Compliance:
+  [PASS] gate_1_o1_memory: Flat O(1) register <= budget_bytes (ratio <= 1.05) & Hippocampus <= 10% B vs linear O(L) FP8 KV
+  [PASS] gate_2_latency_p50_lt_300ms: p50 query latency < 300 ms after once-per-session Hippocampus KV materialization
+  [PASS] gate_3_deep_flip_and_uuid_recall: >= 90% deep 1-char logic-flip & buried 16-byte UUID recall within L*
+  [PASS] gate_4_noise_shedding: 100% sustained noise shedding & 0% false shedding on clean repos
+  [PASS] gate_5_bloom_decoy_fpr: < 1% whole-symbol Bloom decoy FPR on clean max-length repo (200 unseen decoys)
+  [PASS] gate_6_zero_false_holds_spill: FALSE_HOLDS == 0 end-to-end with fail-closed SPILL escalation on overload
+  [PASS] model_arch_compliance: targets=7/7, fp32_routers=4, enable_thinking=False
+==============================================================================================
+OVERALL VERDICT: ALL_GATES_PASS
+==============================================================================================
+Wrote benchmark results to C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-analysis\benchmark-results\structural.json

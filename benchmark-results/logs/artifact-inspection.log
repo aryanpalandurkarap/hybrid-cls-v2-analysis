@@ -1,0 +1,23 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\inspect_artifacts.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T17:05:53.013205+00:00
+
+{
+  "file_count": 58,
+  "python_files": 19,
+  "paper_checks": {
+    "begin_end_multisets_match": true,
+    "missing_bibtex_keys": [],
+    "cited_keys": 23,
+    "bibtex_entries": 23,
+    "compiled_pdfs_identical": true
+  },
+  "tool_availability": {
+    "cargo": null,
+    "rustc": null,
+    "pdflatex": null,
+    "bibtex": null,
+    "rsvg-convert": null
+  },
+  "upstream_git_status": ""
+}

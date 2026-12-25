@@ -1,0 +1,42 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\audit_author_receipts.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T17:08:53.286006+00:00
+
+{
+  "evidence_type": "Author-reported receipt extraction plus labeled source-derived arithmetic. Not independent GPU reproduction.",
+  "code_probe_counts": {
+    "clean": {
+      "probes": 4,
+      "flagged": 4,
+      "raw_accuracy": 0.75,
+      "e2e_accuracy": 1.0
+    },
+    "defect": {
+      "probes": 4,
+      "flagged": 4,
+      "raw_accuracy": 0.75,
+      "e2e_accuracy": 1.0
+    }
+  },
+  "reported_cold_register_bytes": 28515492,
+  "reported_session_kv_bytes": 93878000,
+  "reported_neocortex_bytes": 28509200,
+  "assumed_targets_from_structural_receipt": 130,
+  "derived_adapter_elements": 28508160,
+  "derived_bf16_adapter_bytes": 57016320,
+  "derived_combined_cold_plus_adapters_plus_cache_bytes": 179409812,
+  "derived_combined_mib": 171.09852981567383,
+  "reported_cls_query_p50_ms": 341.263,
+  "reported_full_query_p50_ms": 324.493,
+  "derived_latency_increase_fraction": 0.05168062176996102,
+  "pure_intrinsic_raw_ruler_accuracy_by_length": {
+    "16384": 0.75,
+    "32768": 0.5,
+    "4096": 0.5,
+    "65536": 0.5
+  },
+  "caveats": [
+    "Combined cold/warm byte illustration spans CPU and GPU storage; it is not a new measured device peak.",
+    "E2E code accuracy replaces flagged answers with full-context outputs; latency of that complete service is not separately measured in those per-probe fields."
+  ]
+}

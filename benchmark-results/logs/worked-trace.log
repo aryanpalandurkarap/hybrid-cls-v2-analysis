@@ -1,0 +1,85 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\worked_trace.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T17:08:48.048579+00:00
+
+{
+  "source": "def allow(score):\n    return score >= 80\n",
+  "input_token_shape": [
+    1,
+    41
+  ],
+  "query": "allow(80)",
+  "query_token_shape": [
+    1,
+    9
+  ],
+  "profile": {
+    "noise_shed_ratio": 0.0,
+    "candidate_spans": [
+      {
+        "start_tok": 0,
+        "end_tok": 18,
+        "score": 52.0,
+        "excess_bits": 0.0,
+        "symbol": "allow",
+        "kind": "signature",
+        "is_critical": false
+      }
+    ],
+    "site_records": [
+      {
+        "symbol": "allow",
+        "kind": "signature",
+        "char_start": 0,
+        "char_end": 18
+      }
+    ],
+    "hidden_summary_shape": [
+      32
+    ]
+  },
+  "register": {
+    "tensor_bytes": 32124,
+    "neocortex_bytes": 31848,
+    "hippocampus_bytes": 276,
+    "adapter_rank": 32,
+    "target_modules": 13,
+    "valid_episodic_tokens": 41,
+    "retained_text": "def allow(score):\n    return score >= 80\n",
+    "ttt_steps_run": 1.0
+  },
+  "session": {
+    "adapter_tensor_bytes": 126976,
+    "packed_cache_bytes": 2848,
+    "total_tensor_bytes": 161948,
+    "stats": {
+      "materialization_count": 1,
+      "hippocampus_prefill_calls": 1,
+      "query_count": 1,
+      "hippocampus_token_count": 41,
+      "materialization_ms": 7.373500004177913,
+      "session_kv_bytes": 2848
+    }
+  },
+  "result": {
+    "logits_shape": [
+      1,
+      9,
+      256
+    ],
+    "spill": {
+      "status": "WITHIN_CAPACITY",
+      "should_escalate_to_ol": false,
+      "evicted_symbol_hit": false,
+      "bloom_saturated": false,
+      "bloom_fill_ratio": 0.0,
+      "excess_dropped_bits": 0.0,
+      "noise_shed_ratio": 0.0,
+      "evicted_symbol_count": 0,
+      "matched_symbols": []
+    },
+    "used_session_kv_cache": true,
+    "top1_token_id": 147,
+    "warning": "Random synthetic model logits are not an evaluation of allow(80) and are not a correct/incorrect code verdict."
+  }
+}

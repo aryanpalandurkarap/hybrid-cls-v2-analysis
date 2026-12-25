@@ -1,0 +1,46 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\edge_checks.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T17:05:47.161736+00:00
+
+{
+  "hybrid_mini_chunk_consistency": {
+    "64": {
+      "max_abs_logit_difference": 0.07135862112045288,
+      "allclose_at_1e-5": false,
+      "resident_cache_bytes": 71680
+    },
+    "256": {
+      "max_abs_logit_difference": 0.01845306158065796,
+      "allclose_at_1e-5": false,
+      "resident_cache_bytes": 71680
+    }
+  },
+  "all_gqa_chunk_consistency": {
+    "64": {
+      "max_abs_logit_difference": 3.5762786865234375e-07,
+      "allclose_at_1e-5": true,
+      "resident_cache_bytes": 131072
+    },
+    "256": {
+      "max_abs_logit_difference": 0.0,
+      "allclose_at_1e-5": true,
+      "resident_cache_bytes": 131072
+    }
+  },
+  "base_anchor_merge_truncation": {
+    "old_marker_retained": false,
+    "new_marker_retained": true,
+    "retained_text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nNEW_CRITICAL_012345678901",
+    "spill": {
+      "status": "WITHIN_CAPACITY",
+      "should_escalate_to_ol": false,
+      "evicted_symbol_hit": false,
+      "bloom_saturated": false,
+      "bloom_fill_ratio": 0.0,
+      "excess_dropped_bits": 0.0,
+      "noise_shed_ratio": 0.0,
+      "evicted_symbol_count": 0,
+      "matched_symbols": []
+    }
+  }
+}

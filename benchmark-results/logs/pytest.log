@@ -1,0 +1,31 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "-m", "pytest", "-v", "--durations=12", "--junitxml=C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\pytest.xml"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T16:45:11.373373+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+configfile: pyproject.toml
+testpaths: hybrid_cls_v2/tests
+collected 34 items
+
+hybrid_cls_v2\tests\test_hybrid_cls_v2.py .............                  [ 38%]
+hybrid_cls_v2\tests\test_minimal_general_hippocampus.py ........         [ 61%]
+hybrid_cls_v2\tests\test_v020_incremental_and_router.py ....             [ 73%]
+hybrid_cls_v2\tests\test_v040_generative_suite.py .........              [100%]
+
+- generated xml file: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-analysis\benchmark-results\pytest.xml -
+============================ slowest 12 durations =============================
+26.88s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_strict_o1_memory_flat_across_4k_to_128k
+20.83s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_subtle_1char_logic_flips_at_100k_tokens
+8.94s call     hybrid_cls_v2/tests/test_v040_generative_suite.py::test_end_to_end_dry_run_all_four_suites_and_json_output
+8.13s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_blind_audit_regressions_short_tail_6probes_and_eviction_overload
+7.76s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_linear_ol_prefill_compute_scaling
+6.55s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_zero_per_query_replay_latency_tax
+6.52s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_buried_uuid_and_signature_recall_ge_95_percent
+4.03s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_whole_symbol_bloom_decoy_fpr_under_1pct_and_saturation_fuse
+2.21s call     hybrid_cls_v2/tests/test_v040_generative_suite.py::test_suite_a_ruler_niah_o1_flat_and_span_retention
+2.15s call     hybrid_cls_v2/tests/test_v040_generative_suite.py::test_neocortex_trust_region_and_synaptic_habituation_anti_parrot
+2.13s call     hybrid_cls_v2/tests/test_v040_generative_suite.py::test_suite_b_code_qa_logic_flip_and_fail_closed_spill
+2.08s call     hybrid_cls_v2/tests/test_hybrid_cls_v2.py::test_regime3_noise_shedding_and_minified_lockfile_immunity
+======================= 34 passed in 112.80s (0:01:52) ========================

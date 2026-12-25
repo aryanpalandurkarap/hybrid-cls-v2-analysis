@@ -1,0 +1,9 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\edge_checks.py"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T16:52:52.299761+00:00
+
+Traceback (most recent call last):
+  File "C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-analysis\experiments\edge_checks.py", line 50, in <module>
+    assert len(old)==64
+           ^^^^^^^^^^^^
+AssertionError

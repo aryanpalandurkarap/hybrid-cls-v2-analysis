@@ -1,0 +1,8 @@
+command: ["C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream\\assets\\generate_figures.py", "--no-png", "--out-dir", "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\sources\\author-reported\\regenerated-figures"]
+cwd: C:\Users\91983\Desktop\rate limiter\hybrid-cls-v2-upstream
+started_utc: 2026-12-25T17:02:24.999592+00:00
+
+[OK] fig1_architecture_cls_v2.svg (13,709 B, XML valid)
+[OK] fig2_vram_and_register_o1_scaling.svg (20,633 B, XML valid)
+[OK] fig3_toy_pareto_real_vs_random.svg (21,142 B, XML valid)
+[OK] fig4_l40s_35b_scorecard.svg (12,332 B, XML valid)
