@@ -1,0 +1,758 @@
+Hybrid CLS-v2: Constant-Memory O(1) Context
+Compression for Real-World Code and Language via
+Dual-Store Fast Weights, Structural Salience, and
+Fail-Closed Spill Boundaries
+Symbolia Systems Research
+December 2026
+Abstract
+Standard autoregressive Transformer serving stores an O(L) Key–Value (KV) cache
+whose memory footprint scales linearly with context length L—requiring 1.0–32.0 GiB in
+BF16 across 4k–128k tokens for a standard 64-layer 35B GQA-8 model (40–1,280 MiB in
+FP8 even for a 3:1 hybrid Gated DeltaNet/GQA architecture). Yet worst-case Shannon
+source coding bounds govern uniform incompressible noise (8.0 b/B), whereas real-world
+source code and English prose occupy a low-entropy structured manifold (1.09–2.25 b/B un-
+der universal compression; 2.59–3.03 b/B under a 10.7M byte-level language model) whose
+predictive mutual information saturates at 4.0% of preﬁx entropy by L = 32 KiB. Across
+model scales from 10.7M to 35B parameters, BF16 KV caches exhibit 104×–106× raw head-
+room over source entropy, factorizing cleanly into architecture/quantization, KV representa-
+tion bloat (4,096×–524,288×), and lossless data-manifold redundancy (3.55×–7.36×, com-
+pounded further by lossy predictive compression).
+We introduce Hybrid CLS-v2, a domain-general, constant-memory O(1) context com-
+pression engine modeled on Complementary Learning Systems (CLS) and hardened via
+blind adversarial red-teaming. Designed as a universal long-context memory layer for cod-
+ing agents, long-document Q&A (legal, ﬁnancial, clinical, multilingual, SQL, research),
+16 GB local devices, and high-assurance systems, Hybrid CLS-v2 executes four strictly O(L)-
+preﬁll, O(1)-storage stages: (1) an O(L) 3-regime ambient surprisal router (τnoise = 5.5 b/B,
+ﬂanking windows, Shannon-clamped empirical rates) paired with a Zero-Regex Mini-
+mal Domain-General Semantic Hippocampus (salience_mode="intrinsic", adding
++0.0415% FLOPs on Stage 1’s existing probabilities) plus optional pluggable extractors
+(salience_mode="hybrid": SiteTable for code and DocumentSalienceExtractor for con-
+tracts) and exact O(L) BPE token-piece alignment (piece_align); (2) a Neocortex fast-
+weight store (≥ 90% of budget B) packing INT8/FP8 LoRA updates across all 7 hybrid GQA
+and Gated DeltaNet linear projections (q_proj, k_proj, v_proj, o_proj, in_proj_qkv,
+in_proj_z, out_proj) with mandatory FP32 MoE router preservation and an Online-
+TTT Trust-Region & Synaptic Habituation Law (length-invariant eﬀective LR, bio-
+logical shingle/loss habituation, and an exact O(r2(din + dout)) per-module Frobenius norm
+clamp ∥ α√r BA∥F ≤ 0.15); (3) a Hippocampus episodic store (≤ 10% of B) with once-per-
+session INT4/INT8 KV materialization; and (4) a ﬁxed 128 B (1,024-bit) Whole-Symbol
+Bloom SPILL Boundary with a 50% popcount saturation fuse (BLOOM_SATURATED ->
+GLOBAL_SPILL) converting silent hallucination past the Shannon cliﬀ L∗ into fail-closed
+O(L) escalation.
+In controlled blind ablations on a 10.72M-parameter RoPE Transformer across L ∈
+{128, . . . , 4096} and B ∈ {2, . . . , 512} KiB, Hybrid CLS strictly Pareto-dominates pure
+virtual-KV and pure fast-weight baselines on blind Python code (KL = 0.027 nats at 1,732 B,
+2,700× compression, 18.6× cleaner than random bytes) and English prose (KL = 0.037 at
+32 KiB) while surfacing four prototype ﬂaws mathematically eliminated in CLS-v2. Val-
+idated zero-shot on live silicon (single 48 GB NVIDIA L40S, Qwen4-35B-A3B-TableFree,
+4k → 128k), Hybrid CLS-v2 passes (i) 6/6 structural serving gates with a ﬂat 27.19 MiB
+1
+(28,515,492 B) register (47.07× smaller than the hybrid model’s 1,280 MiB FP8 KV and
+1,205× smaller than a 32.0 GiB reference 35B GQA-8 BF16 KV cache), ﬂat peak VRAM
+(35.53 GiB ± 2.5 MiB), ﬂat 176.2 ms p50 query latency, 100% deep logic-ﬂip (24/24) and
+buried UUID (12/12) recall, 100% noise shedding / 0% false shedding, 0.00% Bloom de-
+coy FPR (0/200), and 0/24 silent false positives; and (ii) 5-suite end-to-end generative
+parity (max_new_tokens = 24), achieving 16/16 (100.0%) exact match on RULER MK-
+NIAH + 3-hop tracking (4k → 64k, KL = 0.0087–0.0172 nats, 27.19 MiB vs. 1,449.0 MB Full
+KV at 64k), 16/16 (100.0%) on 16k/32k Legal Contracts before and after update_diff()
+amendments (892 ms at 32k, 16.16× speedup, 0 escalations), 3/3 (100.0%) in zero-regex
+salience_mode="intrinsic" on a 16k French + SQL document (KL = 0.00279 nats), 8/8
+(100.0%) fail-closed E2E (75% raw, 0 silent false passes) on 16k Code Q&A, and 341.3 ms
+generative query p50 vs. 324.5 ms Full KV (0.951×) after our Online-TTT Trust-Region
+Law collapsed next-token KL by 171×–710× (0% → 100.0% at 32k/64k).
+1 Introduction
+Autoregressive Transformers [21] avoid quadratic recomputation during decoding by caching
+layer-wise Key–Value (KV) tensors whose footprint scales linearly as O(L) with sequence length
+L. At 35B scale, a standard 64-layer Grouped-Query Attention (GQA-8) model [1] allocates
+256 KiB/token (2,097,152 bits/token) in BF16, reaching 32.0 GiB per session at L = 128k. Even
+modern 3:1 hybrid Gated DeltaNet + GQA architectures [23] quantized to FP8 grow linearly
+by 32.0× from 4k to 128k tokens (40 MiB → 1,280 MiB per session), turning multi-repository
+serving and local workstation inference into an HBM capacity wall.
+Biological intelligence demonstrates that O(L) memory is unnecessary for structured real-
+world streams. The human brain operates in a ﬁxed O(1) physical envelope (1.4 kg, 20 W), pro-
+cessing roughly 1010 linguistic and cognitive tokens over an 80-year lifetime using ∼ 8.6 × 1010
+neurons and ∼ 1014 synapses. At Bartol et al.’s [2] nanoconnectomic capacity of 4.7 bits/synapse,
+total raw synaptic storage is approximately 58.8 TB. Over 1010 lifetime tokens, a 35B Dense
+MHA BF16 KV cache requires 20.97 PB (357× brain capacity), a 35B GQA-8 BF16 cache re-
+quires 2.62 PB (44.6×), and even 35B MLA-512 BF16 [5] requires 0.655 PB (11.1×)—yet the
+Shannon lossless information content of 1010 English BPE tokens (9.00 bits/tok) is only 11.2 GB
+(5,222× smaller than human synapses). Biology resolves this gap via Complementary Learn-
+ing Systems (CLS) [12]: a high-capacity consolidated semantic manifold (Neocortex) paired
+with a sparse episodic store (Hippocampus), supplemented by external O(L) records whenever
+arbitrary verbatim recall exceeds capacity.
+Worst-case information theory [17] appears to forbid O(1) memory only because it analyzes
+uniform incompressible noise (H = 8.0 b/B). Real software repositories and technical prose
+occupy a low-entropy manifold (1.09–2.25 b/B under universal compression; 2.59–3.03 b/B under
+a small causal LM), sitting 104×–106× inside BF16 KV storage. Yet our empirical ablations
+uncover an equally sharp constraint: pure neural compression fails on exact low-surprisal code
+semantics, and pure unsupervised surprisal fails on logic ﬂips. Speciﬁcally:
+• Pure virtual-KV compressors (Perceiver [9], Online SVD [11], Sink+Recent+SVD [22])
+and hypernetworks collapse to 0% directional accuracy (∆ﬂip = 0.00) on deep single-
+character logic ﬂips (> vs. >=, return True vs. return False).
+• Pure online fast weights (TTT-LoRA [16, 8, 19]) preserve deep logic-ﬂip polarity (100%
+directional accuracy), yet suﬀer catastrophic weight corruption on sustained random noise
+(KL = 3.680, NCRS = −2.80).
+• Pure unsupervised surprisal gating sheds random noise with 100% precision/recall, yet
+exhibits a provable blind spot on return True/False (2.46 nats, z = +0.26, yielding 0%
+episodic sketch survival).
+2
+Figure 1: Four-stage Hybrid CLS-v2 hourglass architecture separating learned semantic fast
+weights (≥ 90% of B) from deterministic structural anchors (≤ 10% of B) and a calibrated
+128 B whole-symbol SPILL boundary.
+The Right Lesson is a domain-general narrow-waist separation of concerns applicable wher-
+ever worst-case barriers (such as Shannon’s random-noise bound or Rice’s Theorem [14] in pro-
+gram analysis) overstate structured real-world complexity—across coding agents, long-document
+enterprise Q&A, consumer edge inference, and high-assurance systems. In Hybrid CLS-v2
+(Figure 1), we separate (i) learned fast-weight manifold compression (Neocortex ∆W , shielded
+from noise and bounded by an Online-TTT Trust-Region & Synaptic Habituation Law), (ii) a
+Neurosymbolic Hippocampus (≤ 10% of B, materialized once per session) exposed in two explic-
+itly separated, independently benchmarked modes—pure neural (salience_mode="intrinsic",
+zero regexes/AST, operating strictly on Stage 1’s next-token probabilities) and neurosymbolic
+hybrid (salience_mode="hybrid", optionally composing that pure-neural core with lightweight
+deterministic parsers such as SiteTable or DocumentSalienceExtractor where explicit schemas
+exist), and (iii) an explicit fail-closed overﬂow boundary (128 B Whole-Symbol Bloom SPILL)
+that escalates to exact O(L) retrieval whenever irreducible bindings exceed the Shannon capac-
+ity cliﬀ L∗.
+2 Information-Theoretic Capacity Bounds and the Shannon Cliﬀ
+L∗
+2.1 Exact KV-Cache Accounting and Three-Way Headroom Factorization
+For Multi-Head or Grouped-Query Attention with Llayers full-attention layers, nkv KV heads,
+head dimension dhead, and element width b ∈{16, 8, 4} bits (BF16, FP8, INT4), KV storage
+per token is
+KVMHA/GQA(b) = 2 · Llayers · nkv · dhead · b, (1)
+while Multi-Head Latent Attention (MLA) [5] with joint latent dimension dc and decoupled
+RoPE dimension dR requires
+KVMLA(b) = Llayers · (dc + dR) · b. (2)
+3
+Table 1: Empirical entropy rates across multi-megabyte real corpora and uniform noise, along-
+side live blind cross-entropy of our 10.72M byte-level RoPE Transformer (blind_test, zero
+overlap).
+Domain (Sample Size) H0 Hho 2 WB zstd-19 lzma-9 Heﬀ BPE (∼ 4B) Toy LM Ratio vs.
+(b/B) (b/B) (b/B) (b/B) (bits/tok) (b/B) Python LM
+Real Rust Code (2.00 MiB) 4.872 2.569 1.0986 1.0868 4.35 3.8024 1.47×
+Real Python Code (2.00 MiB) 4.566 2.658 1.5078 1.4814 5.93 2.5897 1.00×
+Real English Prose (1.41 MiB) 5.048 3.096 2.3042 2.2509 9.00 3.0326 1.17×
+Uniform Random ASCII-95 (2.00 MiB) 6.570 6.770 6.6490 6.5699 26.28 8.8869 3.43×
+Uniform Random Bytes-256 (2.00 MiB) 8.000 8.726 8.0002 8.0000 32.00 13.7097 5.29×
+Table 2: Exact KV bits/token and 3-way headroom factorization across scales (10.7M → 35B).
+Because Toy 10.7M is byte-level (9.0 KiB/B) and GPT-2 Small is BPE (36 KiB/4 B), per-byte
+KV bloat is identical.
+Model Scale & Precision KV bits/tok Eaten vs. MHA Repr. Bloat Rust (1.09) Python (1.48) English (2.25) Rand (8.00)
+Toy RoPE 10.7M (BF16) 73,728 1.0× 9,216× 67,840× 49,769× 32,755× 9,216×
+GPT-2 Small 124M (BF16) 294,912 1.0× 9,216× 67,840× 49,769× 32,755× 9,216×
+7B Dense MHA (BF16) 4,194,304 1.0× 131,072× 964,829× 707,828× 465,847× 131,072×
+7B GQA-8 (BF16 / INT4) 1.05M / 262K 4 × /16× 32.8K×→ 8.2K× 241K×→ 60K× 177K×→ 44K× 116K×→ 29K× 32.8K×→ 8.2K×
+35B Dense MHA (BF16) 16,777,216 1.0× 524,288× 3.86M× 2.83M× 1.86M× 524,288×
+35B GQA-8 (BF16 / INT4) 2.10M / 524K 8 × /32× 65.5K×→ 16.4K× 482K×→ 121K× 354K×→ 88K× 233K×→ 58K× 65.5K×→ 16.4K×
+35B MLA-512 (BF16 / INT4) 524K / 131K 32 × /128× 16.4K × /4,096× 121K × /30.2K× 88.5K × /22.1K× 58.2K × /14.6K× 16.4K × /4,096×
+To separate architectural tensor bloat from intrinsic data compressibility, every dense head-
+room ratio relative to BF16 MHA factorizes identically as
+KVMHA,BF16
+Hsource| {z }
+Total dense headroom
+= KVMHA,BF16
+KVarch,prec| {z }
+(1) Arch / Quant
+× KVarch,prec
+8 · btok| {z }
+(2) KV Repr. Bloat
+× 8.0 Hbpb| {z }
+(3) Lossless Redundancy
+, (3)
+where btok is bytes per token (1.0 for byte-level models; 4.0 BPE baseline). Table 1 reports
+empirical source entropy on ≥ 1.41 MiB real code, English prose, and uniform pseudorandom
+corpora using plug-in H0, held-out 80/20 Witten–Bell smoothed Hho 2 (avoiding ﬁnite-sample tri-
+gram downward bias), universal compressors (zstd -19, lzma -9), and live blind cross-entropy
+from our trained 10.72M RoPE Transformer. Table 2 applies Equation (3) across scales from
+10.7M to 35B.
+Factor (2) is illuminating: even after 35B MLA-512 + INT4 consumes 128× of dense MHA
+storage, 4,096× of KV representation bloat over raw bytes persists even on random noise, while
+Factor (3) contributes 3.55×–7.36× of lossless manifold redundancy (22,120× combined head-
+room on Python).
+2.2 Verbatim Capacity Cliﬀ L∗ vs. Smooth Predictive Continuation
+Proposition 1 (Verbatim Cliﬀ, Fano Converse, and RAC Logic-Flip Bound). Let Z = E(X1:L) ∈
+{0, 1}8B be any query-agnostic O(1) register of B bytes encoding a stationary ergodic source of
+entropy rate Hsource bits/symbol. Deﬁne the exact verbatim capacity cliﬀ
+L∗ exact(B) =
+⌊ 8B
+Hsource
+⌋
+. (4)
+Whenever ρ = L/L∗ exact(B) > 1:
+1. Fano per-symbol converse [4]: over alphabet A, per-symbol error pe obeys
+h2(pe) + pe log2(|A|− 1) ≥ Hsource
+(
+1 − 1 ρ ) . (5)
+4
+2. Random Access Coding (RAC) logic-ﬂip bound [13]: if a context embeds M > 8B
+independent binary semantic decisions (> vs. >=, True vs. False), any query-agnostic
+decoder incurs worst/average error
+δ ≥ h−1 2
+(
+1 − 8B M ) . (6)
+At (B = 2 KiB, L = 4,096 B), exact Toy BF16 KV stores 0 tokens (9,216 B/tok), whereas
+L∗ exact is 15,075 B (Rust), 11,059 B (Python), and 7,278 B (English)—all feasible—while Random
+ASCII (2,493 B, Fano pe ≥ 0.265) and Random Bytes (2,048 B, Fano pe ≥ 0.381) are provably
+past the cliﬀ. At B = 256 MiB (BPE ∼ 4 B/tok), exact BF16 KV ﬁts only 128 (35B MHA),
+1,024 (35B GQA-8), or 4,096 (35B MLA-512) tokens, while Shannon lossless capacity spans
+494M Rust / 362M Python / 239M English BPE tokens.
+Conversely, smooth continuation Y = XL+1:L+Q obeys the Information Bottleneck bound
+EX
+[
+KL
+(
+Pfull(Y | X) ∥ PO(1)(Y | Z)
+)]
+= I(X; Y ) − I(Z; Y ) ≥ max
+(
+0, Ipred(L, Q) − 8B
+)
+. (7)
+Because predictive mutual information Ipred(L, Q) grows sublinearly on structured language [7],
+smooth continuation survives far past L∗ exact(B). Measuring conditional lzma -9 predictive MI ˆI(X1:L; XL+1:L+2048) directly on our corpora conﬁrms that at L = 32 KiB of Python (65,075
+compressed preﬁx bits, 3.0× past the 2 KiB verbatim cliﬀ), only 2,573 bits (322 B, 4.0% of preﬁx
+entropy) predict the next 2 KiB (Rust: 3,157 b / 6.1%; English: 3,800 b / 3.9%; Random Bytes:
+32 b framing / 0.0%).
+2.3 Two-Tier CLS Rate-Distortion and Reverse-Water-Filling
+Modeling real repositories as a 3-regime mixture—structured manifold (pS, HS ≈ 1.48 b/B),
+isolated high-surprisal symbol spikes (pE ≈ 2%, HE ≈ 6.57 b/B), and sustained zero-MI random
+noise (pN, HN = 8.0 b/B)—yields two direct corollaries:
+1. Regime-3 Noise Shedding: Uniform encoding wastes fraction pNHN pSHS+pEHE+pNHN of B on zero-MI noise (62.8% wasted at pN = 25%; 83.5% at pN = 50%). Shedding sustained
+noise multiplies eﬀective capacity by 2.68× at pN = 25% (6.05× at pN = 50%).
+2. Optimal ≥ 90%/ ≤ 10% Split: Memorizing unshared spikes inside dense fast weights
+∆W incurs an interference tax cinterf ≫ 1, whereas orthogonal episodic slots cost ≈ pEHE.
+Reverse-water-ﬁlling gives optimal Hippocampus share
+Bhipp
+B = pEHE pSHS + pEHE = 8.3% ≤ 10% (pE = 2%, HS = 1.48, HE = 6.57), (8)
+mathematically recovering our ≥ 90% Neocortex / ≤ 10% Hippocampus architectural
+partition.
+3 Hybrid CLS-v2 Architecture
+Hybrid CLS-v2 compresses an arbitrary context x1:L in strictly O(L) time into a strictly
+O(1) detached register CLSV2Register of physical tensor storage ≤ B (default B = 32 MiB),
+partitioned into Neocortex (≥ 90% B) and Hippocampus + SPILL Boundary (≤ 10% B), au-
+thenticated with a per-repository HMAC-SHA256 isolation tag.
+5
+3.1 Stage 1: O(L) 3-Regime Ambient Surprisal Router, Polyglot SiteTable,
+and Exact BPE Alignment
+Stage 1 performs a single chunked no-grad forward pass (C = 1024 on GPU, overlap O = 32)
+to obtain per-token model surprisal smodel t = − log2 pθ(xt | xc:t−1) and an O(1) pooled last-layer
+hidden summary ¯h ∈ Rdmodel. To prevent false noise shedding on clean code tails and short
+blocks, Stage 1 computes an O(L) block-wise empirical rate over 512 B blocks (evaluating any
+trailing partial block over the full trailing 512 B window) clamped unconditionally by 0th-order
+Shannon entropy H0(Bk):
+remp k = min
+(
+8.0, max
+(
+0.2, min
+(8 · max(1, |zlib1(Bk)|− 11)
+|Bk| , H0(Bk)
+)))
+. (9)
+Because true source entropy cannot exceed either a lossless compressor or a causal LM, we take
+˜rt = min(smodel t /¯btok, remp t ) and compute left/right ﬂanking means via O(L) preﬁx sums with
+exclusion radius fin = 16 and outer radius fout = 64:
+¯at = min
+
+ 1
+|IL|
+∑
+j∈[t−fout, t−fin)
+˜rj, 1 |IR| ∑ j∈(t+fin, t+fout] ˜rj
+
+ . (10)
+A deterministic O(L) structural noise mask elevates ¯at ≥ τnoise + 2.0 on sustained miniﬁed
+lines (≥ 300 chars, < 4% whitespace) and sustained lockﬁle cryptographic hash runs (≥ 2
+SHA-256/512 lines within 4 lines totaling ≥ 120 B). With τnoise = 5.5 b/B and Tnoise = 0.35:
+is_noiset = I[¯at > τnoise], gt = (1 − is_noiset) σ
+(τnoise − ¯at
+Tnoise
+)
+. (11)
+Excess surprisal et = (1 − is_noiset) max(0, eﬀ_bpbt − ¯at) is integrated via an O(L) preﬁx sum
+over a sliding window of width w = 24:
+Wt =
+t+⌈w/2⌉−1∑
+j=t−⌊w/2⌋
+ej. (12)
+Zero-Regex Minimal Domain-General Semantic Hippocampus (salience_mode="intrinsic")
+and Optional Plugins. To close the low-surprisal polarity blind spot (z = +0.26 on return
+True/False, shall not, ne doit pas, or SQL DENY) without regex or AST lock-in, Stage 1
+runs MinimalSemanticSalienceExtractor directly on Stage 1’s already-computed next-token
+probabilities Pt = softmax(zt−1) via a single torch.topk(probs, k=4) call (+0.0415% FLOPs,
+zero extra forward pass, zero regex/AST imports):
+1. Axis 1 (Multi-Scale Cold-Start-Safe Excess Surprisal): Anchors excess surprisal to bt =
+min(¯at¯btok, max(2.0, 1.5 median(s¬noise) + 0.5)) so document-start IDs (CTR-8841-992B,
+FR-7721-88B) never suﬀer cold-start right-ﬂank suppression, then integrates centered
+O(L) preﬁx sums at macro (w = 24) and micro (w = 6) scales with adaptive contigu-
+ous span expansion.
+2. Axis 2a (Noise-Gated Bimodal/Oligomodal Decision-Fork Detector Ft): From the sorted
+top-K probabilities p(1) ≥···≥ p(K) (K = 4) with M2 = p(1) + p(2) and MK = ∑K j=1 p(j):
+Fbi(Pt) = M 2 2 h2
+(p(2)
+M2
+)
+, Foligo(Pt) = M 3 K H(PtopK/MK) log2 K , (13)
+Ft = (1 − is_noiset) I[Ht ≤ 3.8 ∧ p(2) ≥ 0.10] max
+(
+Fbi(Pt), Foligo(Pt)
+)
+, (14)
+separating balanced bimodal/oligomodal forks (Ft = 0.88–0.89) from boilerplate, diﬀuse
+open-class prose, and uniform noise (Ft = 0.00).
+6
+3. Axis 2b (Violated-Expectation Ratio Rt): Dual to Ft when induction heads over-ﬁt a
+repeating template (Ht ≈ 0.01) and a single-token ﬂip spikes surprisal (st > 4.0):
+Rt = (1 − is_noiset) max(st − 4.0, 0) max(Ht, 0.25) . (15)
+General Recipe for Any Domain: Hybrid CLS-v2 works out of the box on unseen languages and
+schemas with salience_mode="intrinsic" (zero regex/AST), or composes in salience_mode="hybrid"
+(default) with an optional ∼ 15-line SiteRecord plugin for exact Stage 4 Bloom keys and ex-
+treme < 12% budget tie-breaking (shipping SiteTable for code and DocumentSalienceExtractor
+for legal/ﬁnancial contracts as built-in reference examples). Character spans map to exact BPE
+tokens via O(log L) binary search over tokenizer oﬀsets or our universal O(L) piece_align
+cursor pass with zero drift at 128k.
+3.2 Stage 2: Neocortex Fast Weights (≥ 90% of B), FP32 Router Guard, and
+the Online-TTT Trust-Region Law
+Stage 2 plans the highest rank r ∈{1, . . . , 32} ﬁtting inside Bneo −128 bytes across all 7 veriﬁed
+hybrid GQA + Gated DeltaNet targets:
+Thybrid = {q_proj, k_proj, v_proj, o_proj, in_proj_qkv, in_proj_z, out_proj}, (16)
+with exact INT8/FP8 packed footprint ∑ m∈T ( r(d(m) in + d(m) out ) + 8 ) bytes (two FP32 scales per
+target). On Qwen4-35B-A3B (130 linear modules across 10 GQA and 30 Gated DeltaNet layers)
+with B = 32 MiB, this allocates 28,509,200 B (27.19 MiB).
+Mandatory FP32 MoE Router Guard. Before preﬁll and materialization, enforce_fp32_routers
+promotes every MoE gate/router master weight to float32 and wraps its forward execution in
+torch.autocast(..., enabled=False) over x.float(), preventing BF16 routing drift across
+all 40/40 routers on Qwen4-35B-A3B.
+The Online-TTT Trust-Region and Synaptic Habituation Law. Live 35B long-context
+generative evaluation exposed a fundamental scaling hazard in naive Online-TTT: executing
+unscaled sequential AdamW steps at ﬁxed η0 = 3 × 10−3 causes ∥∆W∥F to grow with L on
+32k–64k documents and repetitive contracts (KL = 2.94–11.56 nats, 0% accuracy, 2,132 ms
+runaway boilerplate parroting despite 100% Hippocampus retention), and AdamW’s m/√v
+normalization renders simple loss reweighting ineﬀective. Hybrid CLS-v2 resolves this via
+three coupled mechanisms:
+1. Length-Invariant Plasticity Budget: Pre-counts active non-noise chunks Nactive and sets
+ηeﬀ = η0 min(1, cref/ max(1, Nactive)) (cref = 4.0).
+2. Biological Synaptic Habituation: An ephemeral bounded 8-token shingle set (≤ 4096 en-
+tries, 0 B in register) computes chunk novelty νc: repeated chunks (νc < 0.08 for c > 0)
+and already-memorized chunks ( ¯Lc < 0.35) skip backward/step completely; token losses
+are weighted by gt ·σ((CEt −0.55)/0.25); and AdamW’s per-step LR is modulated directly
+as ηc = ηeﬀ · clip(( ¯Lc − 0.35)/1.15, 0.05, 1.0) · max(0.08, νc).
+3. Exact O(r2(din + dout)) Per-Module Frobenius Trust-Region Clamp: After every TTT
+step and before INT8 packing (covering both prefill() and repeated update_diff()
+commits), each module’s eﬀective norm is bounded via Gram trace without materializing
+dout × din:
+‖‖‖‖ α√rBmAm ‖‖‖‖ F = α√r √ tr ( (AmA⊤m)(B⊤mBm) ) ≤ τF (τF = 0.15), (17)
+7
+symmetrically rescaling (Am, Bm) by
+√
+τF /∥∆Wm∥F whenever exceeded. If 1 L ∑ t gt <
+0.02, Stage 2 emits an exact zero adapter (is_zero = True). Resulting adapters are
+symmetrically quantized to INT8 (scale = max |T|/127) and stored detached on CPU.
+3.3 Stage 3: Hippocampus Episodic Store (≤ 10% of B) and Once-per-Session
+KV Materialization
+After reserving 148 B for Stage 4 and valid_len, Stage 3 allocates Ncap = min(⌊Bavail/wtok⌋, 1536)
+compact token IDs (wtok = 1 B byte vocab, 4 B BPE vocab), reserving 20% for the non-noise re-
+cency tail and greedily packing up to 24 highest-scoring non-overlapping spans from SiteTable
+and window-integral peaks in chronological order.
+To eliminate per-query raw-token replay, materialize_session unpacks Neocortex ∆W
+once and executes exactly one forward pass over the active Hippocampus tokens to build an
+immutable SessionKVCache (row-wise symmetric INT4 nibble-packed or INT8 for standard
+(K, V ) caches, or detached deep-cloned HybridCache snapshots preserving recurrent Gated
+DeltaNet states). Every subsequent query() reuses this session cache with zero raw-token
+replay.
+3.4 Stage 4: 128 B Whole-Symbol Bloom SPILL Boundary and Saturation
+Fuse
+Any evicted irreducible candidate (secret_assignment, auth_guard, constant, is_critical,
+or excess_bits ≥ 48.0) is canonicalized and hashed once as a whole symbol—never as overlapping
+byte n-grams—into a 128 B (m = 1,024-bit) Bloom ﬁlter [3] via Kirsch–Mitzenmacher double
+hashing [10] over a 16-byte BLAKE2b digest (k = 4):
+hi(s) =
+(
+h1(s) + i · ((h2(s) | 1) mod m)
+)
+mod m, i ∈{0, 1, 2, 3}. (18)
+Combined with 4 FP32 counters (evicted_symbol_count, excess_dropped_bits, noise_shed_ratio,
+bloom_saturated_fuse), Stage 4 occupies exactly 144 B. If Bloom popcount exceeds 50% (>
+512/1024 bits), the saturation fuse latches BLOOM_SATURATED -> GLOBAL_SPILL. Algorithms 1–
+2 specify all four runtime primitives verbatim.
+4 Controlled Toy-Model Pareto Ablations and Red-Team Evo-
+lution
+We conducted a controlled, strictly blind ablation study on a 10,720,128-parameter byte-level
+RoPE Transformer [18] (6L/6H/64d, dmodel = 384, dﬀ = 1536, θ = 100,000; exact BF16 KV
+= 9,216 B/tok = 4.72 MB at L = 512 and 37.75 MB at L = 4096). Corpus splits enforced 0
+path and 0 SHA-256 overlaps across train/val/blind_test (code: 1,197/256/256 ﬁles; prose:
+18/4/4 ﬁles). An independent red-team suite evaluated all 7 O(1) candidates against zero-
+context (Z) and exact O(L) KV (C) across 1,732 strictly blind records (Figure 2, Tables 3
+and 4).
+Key Scientiﬁc Findings. (1) Manifold Compression (18.6×): At B = 2 KB (1,732 B, 2,700×
+compression), F_hybrid_cls achieves KL = 0.027 (NCRS = +0.69) on blind Python code
+versus 0.501 on uniform random bytes (18.6× cleaner). Past the toy model’s training window
+(L ≥ 2048), full KV suﬀers RoPE drift (val PPLfull rises from 3.31 at L = 512 to 10.74 at
+L = 4096), so compact registers (F, B2) beat full KV perplexity (∆PPL = −2.58 to −3.64). (2)
+Noise Immunity: Ungated fast weights explode on L = 2048 random noise (D1: 3.680; E: 1.934);
+disabling Method F’s noise gate degrades noise_flooded_secret KL by +65% (0.1214 →
+0.2006). (3) Deep Logic-Flip Gradient Rescue: Every pure virtual-KV (A, B1), Delta-Rule
+8
+Figure 2: Blind Pareto frontier on the 10.72M RoPE Transformer comparing pure virtual-KV,
+pure fast-weight, and Hybrid CLS architectures across structured code, prose, and incompress-
+ible random noise.
+Table 3: Master blind audit scorecard on blind_test (B = 32 KiB unless noted). Every O(1)
+method passed strict storage constancy (growth = 1.00), zero autograd/slice/side-channel leaks,
+and O(L) preﬁll FLOPs (αFLOPs = 1.00–1.01 vs. 1.38 for C).
+Method Family Storage (32K) @4096 Pref / Eval ST1 L = 512 ST1 L = 512 ST1 L = 2048 ST2 L = 2048 ST3 L = 2048 ST4 L = 2048
+(L = 128..4096) ms (αFLOPs) Code KL/NCRS Prose KL/NCRS Rand KL Sec KL/Surv Flip ∆/Dir Hop KL
+Z_zero_context Lower bnd 0 B 0.05 / 8.3 0.087/ + 0.00 0.151/ + 0.00 0.959 0.322/0% +0.00/0% 0.195
+C_exact_full_kv Exact O(L) 1.18 → 37.75MB 496.6 / 45.1 (1.38) 0.000/ + 1.00 0.000/ + 1.00 0.000 0.000/100% +0.54/50% 0.000
+A_perceiver_gist Virtual KV 32,640 B 483.5 / 7.9 (1.00) 0.056/ + 0.35 0.087/ + 0.42 0.901 0.238/– +0.00/0% 0.130
+B1_online_svd Virtual KV 31,824 B 1260.5 / 10.3 (1.00) 0.084/ + 0.03 0.093/ + 0.38 0.956 0.311/– +0.00/0% 0.175
+B2_sink_rec_svd Virtual KV 31,824 B 1237.2 / 11.0 (1.00) 0.058/ + 0.34 0.081/ + 0.46 0.961 0.265/– −0.00/25% 0.154
+D1_ttt_lora Fast Wts 32,304 B 1172.6 / 8.3 (1.00) 0.087/ + 0.00 0.151/ + 0.00 3.680 0.333/– +0.12/100% 0.195
+D2_delta_rule Fast Wts 32,304 B 883.8 / 10.8 (1.00) 0.078/ + 0.11 0.137/ + 0.09 0.712 0.302/– −0.01/0% 0.182
+E_doc_to_lora† Hypernet 16,384 B† 452.6 / 10.8 (1.00) 0.066/ + 0.24 0.105/ + 0.31 1.934 0.210/– +0.00/0% 0.147
+F_hybrid_cls (proto) Hybrid CLS 28,160 B 1869.1 / 47.5 (1.01) 0.017/ + 0.80 0.037/ + 0.75 0.959 0.135/0% +0.10/88% 0.089
+†E_doc_to_lora stores |z| = 16,384 B in register state but materializes 1.18 MB FP16 ∆W (z) at eval (72×
+runtime expansion) plus 5.28 MB shared hypernetwork parameters (A_perceiver carries 6.60 MB).
+(D2) [15], and Hypernetwork (E) baseline scored 0% directional accuracy (∆ﬂip = 0.00) on deep
+1-character logic ﬂips at L = 2048. Only online gradient fast weights—D1_ttt_lora (100% dir-
+acc, ∆ﬂip = +0.12 → +0.41 at 512 KB) and F_hybrid_cls (88% dir-acc, true_vs_false +0.38
+despite 0% Hippocampus sketch survival)—preserved branch polarity because ∇W log p(True |
+c) points opposite to ∇W log p(False | c) even when scalar surprisal is low (z = +0.26).
+Four Prototype Flaws Caught by Blind Red-Teaming and Eliminated in CLS-v2.
+Our blind audit exposed four failure modes in prototype F_hybrid_cls, each eliminated math-
+ematically in Hybrid CLS-v2:
+1. Single-byte peak truncation (0.00% buried UUID survival at L ≥ 2048): Single-byte
+Python syntax outliers (10–14 b/B) outscored 16 B hex secrets (6.78 b/B mean). Fixed
+by 24-token window-integral excess surprisal + polyglot SiteTable + piece_align =⇒
+100% UUID (12/12) and ﬂip (24/24) recall.
+2. 128-bit 5-gram Bloom saturation (128/128 bits, 100% decoy FPR on clean code at L ≥
+2048): Hashing > 500 overlapping 5-grams into 16 bytes guaranteed saturation and made
+9
+Table 4: In-distribution budget sweep on blind_test at L = 512 (exact BF16 KV = 4.72 MB):
+KL(Pfull∥PO(1)) in nats and (NCRS = 1 − KLO(1)/KLempty).
+Method Domain B = 2 KB (2,700×) B = 8 KB B = 32 KB B = 128 KB B = 512 KB
+Z_zero_context code/prose/rand 0.087/0.151/0.501 — — — —
+A_perceiver_gist code 0.063 (+0.28) 0.059 (+0.33) 0.056 (+0.35) 0.059 (+0.32) 0.059 (+0.32)
+B2_sink_rec_svd code 0.086 (+0.02) 0.094 (−0.08) 0.058 (+0.34) 0.029 (+0.67) 0.019 (+0.78)
+E_doc_to_lora code / rand 0.075/1.594 0.066/1.505 0.066/1.573 0.066/1.573 0.066/1.573
+F_hybrid_cls code 0.027 (+0.69) 0.023 (+0.74) 0.017 (+0.80) 0.0004 (+0.995)∗ 0.0011 (+0.987)∗
+F_hybrid_cls prose 0.057 (+0.62) 0.052 (+0.65) 0.037 (+0.75) 0.025 (+0.83)∗ 0.025 (+0.83)∗
+F_hybrid_cls random 0.501 (0.00) 0.501 (0.00) 0.501 (0.00) 0.501 (0.00) 0.501 (0.00)
+∗At L = 512, B ≥ 128 KB, F_hybrid_cls’s 512 B uint8 Hippocampus holds 100% of the preﬁx verbatim.
+Table 5: Live zero-shot 48 GB NVIDIA L40S sweep on Qwen4-35B-A3B-TableFree (B =
+32 MiB). Compression is reported separately against the model’s own 10-GQA-layer FP8 KV
+(40 → 1,280 MiB) and a standard 64-layer 35B GQA-8 BF16 KV reference (1.0 → 32.0 GiB).
+L CLS-v2 Reg Hippo % Model 10-GQA Ref 35B Comp. Ratio∗ Peak L40S Preﬁll (1-step) Mat Query p50 Flip / UUID
+(toks) (Exact Bytes) of B FP8 KV BF16 KV (Mod FP8 / Ref BF16) VRAM (tok/s) (ms) (ms) Recall
+4,096 27.19 MiB (28,515,492) 0.0188% 40.0 MiB 1.0 GiB 1.47 × /37.7× 35.53 GiB 121.1 s (JIT) 1198.4 175.91 100%/100%
+16,384 27.19 MiB (28,515,492) 0.0188% 160.0 MiB 4.0 GiB 5.88 × /150.6× 35.53 GiB 11.35 s (1,444) 260.96 177.12 100%/100%
+65,536 27.19 MiB (28,515,492) 0.0188% 640.0 MiB 16.0 GiB 23.53 × /602.5× 35.53 GiB 45.54 s (1,439) 258.59 174.13 100%/100%
+131,072 27.19 MiB (28,515,492) 0.0188% 1,280.0 MiB 32.0 GiB 47.07 × /1,205× 35.53 GiB† 88.00 s (1,489) 261.15 176.52 100%/100%
+∗All compression ratios divide uniformly by the actual 27.19 MiB (28,515,492 B) CLS-v2 register
+(37.7 × /150.6 × /602.5 × /1,205× vs. reference 35B GQA-8 BF16 KV, corresponding to exact
+32 × /128 × /512 × /1,024× relative to the 32 MiB nominal budget cap; and 1.47 × /5.88 × /23.53 × /47.07× vs.
+the hybrid model’s 10-GQA-layer FP8 KV). †Peak CUDA allocation spans 38,151,985,152 B to 38,154,664,960 B
+(2.56 MiB total spread, ±2.5 MiB).
+dropped_bits indistinguishable (3,227 b clean vs. 3,231 b 25-secret ﬂood). Fixed by 128 B
+(1,024-bit) whole-symbol BLAKE2b Bloom + 50% saturation fuse =⇒ 0.00% (0/200)
+decoy FPR at 128k, 100% evicted catch, 0.9961 overload fuse trip.
+3. Per-query raw-token replay tax (47.54 ms eval, 5.7× slower than D1): Re-preﬁlling 384–512
+raw Hippocampus tokens per query negated fast-weight eval speed. Fixed by once-per-
+session materialize_session() =⇒ 1 preﬁll/session and ﬂat 176.2 ms p50 on 35B L40S
+(1.95–2.04 ms on CPU).
+4. DEFLATE framing and short-tail false shedding: A 512 B clean-code + UUID block scored
+zlib_bpb = 5.56 > 5.5 despite H0 = 5.14 < 5.5, and < 512 B clean tails lost LZ77 dictio-
+nary history. Fixed by full trailing 512 B windows and Shannon clamp min(zlib_bpb, H0)
+=⇒ 0.0% clean false shedding and 100.0% pure noise shedding (49.8% on a 50% miniﬁed
+JS + SHA-256 lockﬁle ﬂood).
+5 Live Zero-Shot 35B Silicon Validation (48 GB NVIDIA L40S)
+We evaluated Hybrid CLS-v2 zero-shot on a single 48 GB NVIDIA L40S GPU (torch 2.16.0+cu132)
+running oﬀ-the-shelf gr0010/Qwen4-35B-A3B-TableFree [6] (4-bit quantized base weights, BF16
+compute autocast, enable_thinking=False) with B = 32 MiB (33,554,432 B), C = 1024,
+overlap 32, τnoise = 5.5 b/B, 128 B Bloom, 1-step TTT, and exact O(L) BPE piece_align.
+Across L ∈{4096, 16384, 65536, 131072}, synthetic multi-ﬁle Python and Rust repositories em-
+bed 1-character logic ﬂips (>= vs. >, return False vs. return True, == vs. != on auth rate-
+limits, admin MFA guards, and FIPS 203 ML-KEM-768 checks) and buried 16-byte UUIDs at
+{10%, 50%, 90%} depth, paired with pure-noise, 200-key decoy Bloom, and 40-secret overload
+SPILL probes.
+10
+Figure 3: Live 48 GB NVIDIA L40S scaling across 4k → 128k tokens on
+Qwen4-35B-A3B-TableFree, contrasting linear O(L) KV growth against Hybrid CLS-v2’s
+ﬂat 27.19 MiB register, ﬂat 35.53 GiB VRAM, and ﬂat < 180 ms query latency.
+Scope, Synchronization, and Slow-Tokenizer Lesson. Table 5 measures zero-shot struc-
+tural and systems ﬁdelity across 4k → 128k tokens; Subsection 5.1 directly validates 5-suite end-
+to-end generative parity (max_new_tokens = 24) on the same live 48 GB L40S Qwen4-35B-A3B-TableFree
+checkpoint. Both harnesses wrap engine.query() with explicit pre/post torch.cuda.synchronize()
+calls on CUDA. Notably, Qwen4’s HuggingFace tokenizer drops return_offsets_mapping=True
+at runtime; our O(L) memoized piece_align fallback eliminated BPE character-to-token drift
+completely across both fast and slow tokenizers.
+Gate-by-Gate Silicon Results and Complementary Blind CPU Audit. Every gate
+passed with zero exceptions (Table 5, Figure 4):
+• Gate 1 (O(1) Memory): Exact physical register 28,515,492 B (27.19 MiB: 28,509,200 B
+Neocortex + 6,292 B Hippocampus = 0.0188% B), ﬂatness ratio 1.000 vs. 32.0× FP8 KV
+growth.
+• Gate 2 (< 300 ms Latency): Overall p50 = 176.233 ms (max per-length p50 = 177.125 ms;
+warm p95/p99 = 177.82–178.56 ms), strictly 1 Hippocampus preﬁll per session across all
+10 queries.
+• Gate 3 (Flip & UUID Recall): 100.0% (24/24) deep 1-character logic-ﬂip recall and
+100.0% (12/12) buried 16-byte UUID recall (36/36 combined).
+• Gate 4 (Noise Immunity): 100.0% pure sustained noise shedding (NOISE_SHED), 0.0%
+false shedding on clean repositories.
+• Gate 5 (Bloom Decoy FPR): 0.00% (0/200 unseen decoys at 128k, ﬁll ratio 0.0, evicted
+count 0).
+• Gate 6 (Fail-Closed SPILL Soundness): 0/24 silent false positives across all strict
+probes; 40-secret overload triggered CAPACITY_EXCEEDED with 15/15 fail-closed escalations
+to exact O(L) retrieval/preﬁll.
+11
+Figure 4: Summary of all 6 hard production gates and Qwen4-35B-A3B architectural compliance
+checks validated live on 48 GB NVIDIA L40S.
+• Architectural Compliance: 7/7 hybrid LoRA targets across 130 modules, 40/40 FP32
+MoE routers (0 non-FP32), and enable_thinking=False.
+A companion independent Linux x86_64 blind red-team suite on a synthetic Qwen4-shaped
+hybrid model additionally veriﬁed strictly linear preﬁll scaling (αFLOPs = 1.0002, 1.365M →
+1.366M FLOPs/tok across 4k–128k), clean 600-symbol saturation fuse latching (ﬁll = 0.9961 →
+GLOBAL_SPILL), 14/14 (100%) evicted symbol catch, 0.0 cross-tenant logit perturbation under
+HMAC-SHA256 isolation, and 0 leaked credentials across telemetry and logs.
+5.1 Live 48 GB L40S End-to-End Generative Parity: Pure-Neural vs. Neu-
+rosymbolic (v0.5.0)
+To verify end-to-end multi-token generation and cleanly separate the pure-neural core from
+optional symbolic plugins, we executed two complementary live 35B runs on a single 48 GB
+NVIDIA L40S (benchmarks/bench_generative_suite.py, max_new_tokens = 24, enable_thinking=False,
+ﬂat 27.19 MiB / 28,515,492 B register, fla 0.5.1 active, without compiled causal_conv1d or
+flash_attn): (1) Neurosymbolic Hybrid (salience_mode="hybrid", receipt l40s_generative_
+parity_results.json, 502.8 s), and (2) Pure Neural Zero-Regex (salience_mode="intrinsic",
+receipt l40s_pure_intrinsic_results.json, 449.4 s, runtime-enforcing _forbid_plugins with
+0 regexes/AST and adding ﬂipped polarity controls No→Yes and DENY→ALLOW where zero-
+context guessing drops to 0.0%) (Figure 5, Tables 6 and 7).
+Universal Workload Fit and Veriﬁed Serving Primitives (v0.4.0, 34 Python + 3
+Rust Tests). Hybrid CLS-v2 is domain-general by construction and passes 34/34 Python
+pytest tests and 3/3 pure-std Rust cargo test tests with 0 hygiene ﬁndings: (i) Coding & Au-
+tonomous Agents: 27 MiB HMAC-authenticated per-workspace registers updated in 870–892 ms
+via update_diff() (10.8×–16.2× faster than full 16k/32k preﬁll on L40S); (ii) Long-Document
+& Multilingual Q&A: works out of the box with zero regexes (salience_mode="intrinsic",
+100% live 35B French+SQL parity) or composes with optional 15-line SiteRecord plugins
+(DocumentSalienceExtractor: 16/16 live 35B legal contract parity); (iii) 16 GB Edge Inference:
+12
+Figure 5: Live 48 GB NVIDIA L40S 5-suite end-to-end generative parity on
+Qwen4-35B-A3B-TableFree (left) and before/after next-token KL collapse under the Online-
+TTT Trust-Region & Synaptic Habituation Law (right).
+< 0.2% of 16 GB RAM vs. 1.3–32.0 GiB dynamic KV; and (iv) High-Assurance Stress-Test Ori-
+gin & Auto-Routing: battle-tested at Symbolia on multi-ﬁle codebase analysis (including Symbo-
+lia’s Assure platform and open-source OpenPremise [20]), paired with HybridServingRouter
+(dispatching short single-turn prompts L < 8,192 to native KV) and docker/Dockerfile.gpu
+(causal-conv1d + flash-attn).
+6 Honest Limitations, Scaling Beyond 128k, and Edge Implica-
+tions
+1. Shannon Cliﬀ L∗ and Multi-Session Sharding: No 32 MiB register can circumvent
+Proposition 1 for an unbounded corpus containing thousands of independent irreducible
+bindings past L∗. Beyond L∗, Hybrid CLS-v2 trips CAPACITY_EXCEEDED and escalates
+fail-closed (as veriﬁed in Suite B: 75% raw → 100.0% fail-closed E2E, 0 silent false passes).
+For multi-million-token repositories or document collections, per-service 27 MiB register
+sharding keeps ∼ 450–650 warm sessions concurrently on a single 48 GB L40S.
+2. Cold 1-Step TTT Preﬁll Throughput (1,740 tok/s post-habituation): Cold preﬁll
+on L40S without compiled causal_conv1d/flash_attn runs at 1,739.9 tok/s (9.42 s at
+16k; 88.0 s at 128k prior to habituation) and amortizes cleanly across multi-query sessions
+(341.3 ms generative p50 = 0.951× Full KV), incremental update_diff() (870–892 ms,
+10.8×–16.2× speedup), HybridServingRouter, and compiled CUDA kernels (docker/
+Dockerfile.gpu).
+3. Semantic vs. Stylistic Fork Boundary Under Extreme < 12% Budgets: While
+MinimalSemanticSalienceExtractor achieves 24/24 (100%) across 6 domains on Qwen2.5-0.5B
+and 3/3 (100%) live on 35B French+SQL, an unsupervised LM’s next-token distribution
+cannot separate semantically load-bearing closed-set forks (return True/False) from
+13
+Table 6: Live 48 GB L40S 5-suite end-to-end generative parity (Qwen4-35B-A3B-TableFree,
+max_new_tokens = 24, ﬂat 27.19 MiB register). Suite D (16k reference PyTorch ﬂoor): Hybrid
+CLS-v2 query p50 = 341.3 ms vs. Full KV 324.5 ms (0.951×), materialize = 281.3 ms, preﬁll
+= 1,739.9 tok/s, update_diff = 870.3 ms (10.82× speedup).
+Suite & Domain L Full KV CLS-v2 Match Full KV Zero-Ctx CLS/Full Next-Tok KL
+(toks) Size (Exact) Match Match Agree (nats)
+Suite A: RULER MK-NIAH + 3-Hop 4,096 151.4 MB 4/4 (100%) 100% 0.0% 100% 0.0087
+Suite A: RULER MK-NIAH + 3-Hop 16,384 410.9 MB 4/4 (100%) 100% 0.0% 100% 0.0107
+Suite A: RULER MK-NIAH + 3-Hop 32,768 757.0 MB 4/4 (100%) 100% 0.0% 100% 0.0172
+Suite A: RULER MK-NIAH + 3-Hop 65,536 1,449.0 MB 4/4 (100%) 100% 0.0% 100% 0.0119
+Suite B: Code Q&A + Logic Flips∗ 16,384 410.9 MB 75% / 100% E2E 100% 37.5% 100% E2E 0.6327
+Suite C: Legal Contract + update_diff (Hybrid) 16,384 410.9 MB 8/8 (100%) 100% 12.5% 100% 0.0078–0.0116
+Suite C: Legal Contract + update_diff† (Hybrid) 32,768 757.0 MB 8/8 (100%) 100% 12.5% 100% 0.0163–0.0164
+Pure Neural Zero-Regex Mode (salience_mode="intrinsic", _forbid_plugins Runtime-Enforced, 0 Regex/AST)
+Suite C: Legal Contract + update_diff‡ 16k / 32k 410.9/757 MB 16/16 (100%) 100% 0–25% 100% 0.0067–0.0179
+Suite E: French + SQL (Original + Flipped)§ 16,384 410.9 MB 6/6 (100%) 100% 0.0% ﬂip 100% 0.00492
+Suite A: RULER 3-Hop + MK-NIAH (0-Regex)¶ 4k–64k 151–1,449 MB 4/4 3-Hop; 9/16 / 16/16 E2E 100% 0.0% 100% E2E 0.006–0.017
+∗Suite B (47 evicted overload symbols → CAPACITY_EXCEEDED): 6/8 (75%) raw CLS-v2 (exact 24-char
+RATE_LIMIT_KEY), 8/8 (100%) fail-closed E2E (3/3 logic ﬂips, 0 silent false passes). †At 32k hybrid,
+update_diff() runs in 892 ms (16.16× speedup, 0 escalations, ﬂat 28,515,492 B). ‡Pure-intrinsic Suite C (0
+regexes, document_salience_site_count= 0): 16/16 (100%), 0 escalations, 32k update_diff() = 882.6 ms
+(16.48×), 0% zero-ctx post-diﬀ. §Pure-intrinsic Suite E: 3/3 original (KL = 0.00203) + 3/3 ﬂipped
+(FR-9184-42K, No→Yes, DENY→ALLOW, KL = 0.00781, 0/3 zero-ctx, 2/2 ﬂips, 0 escalations). ¶Pure-intrinsic
+Suite A: 4/4 (100%) 3-Hop (4k → 64k), 9/16 raw MK-NIAH + 7/7 evictions caught fail-closed
+(CAPACITY_EXCEEDED, 0 hallucinations); optional symbolic anchors (hybrid) lift raw MK-NIAH 56.3% → 100%
+with 0 escalations.
+Table 7: Live 48 GB L40S before/after ablation of the Online-TTT Trust-Region &
+Synaptic Habituation Law on Qwen4-35B-A3B-TableFree, alongside the 6-domain zero-regex
+MinimalSemanticSalienceExtractor ablation on Qwen/Qwen2.5-0.5B.
+Part A: Live 35B L40S Online-TTT Trust-Region & Habituation Ablation
+Live 35B Benchmark Probe Before (Fixed η = 3 × 10−3) After (Trust-Region + Habit.) Improvement
+RULER MK-NIAH + 3-Hop (4k/16k) 0.092/0.613 nats (100%) 0.0087/0.0107 (100%) 10.6 × /57× lower KL
+RULER MK-NIAH + 3-Hop (32k/64k) 2.941/4.296 nats (0%) 0.0172/0.0119 (100%) 171 × /361× lower KL
+Legal Contract Q&A (16k/32k, base) 7.946/11.559 nats (0%) 0.0116/0.0163 (100%) 688 × /710× lower KL
+Query p50 / Preﬁll Throughput (16k) 2,132 ms / 1,429 tok/s 341.3 ms / 1,739.9 tok/s 6.25× / +22%
+Part B: 6-Domain Zero-Regex Minimal General Hippocampus (Qwen/Qwen2.5-0.5B, +0.0415% FLOPs)
+Stage-1 Salience Mode All 6 Domains (24 targets) 3 Novel 0-Regex Domains (13) Calibrated Forks (5)
+Hand-Crafted Plugins ONLY 15/24 (62.5%) 6/13 (46.2%: 0/3 SQL, 2/6 FR/DE) —
+Pure Window Surprisal ONLY 24/24 (100.0%) 13/13 (100.0%) ≤ 2/5 (0% on forks)
+Minimal Intrinsic ONLY (0 regex/AST) 24/24 (100.0%) 13/13 (100.0%) 5/5 (100.0%)
+Minimal + Optional Plugins (hybrid) 24/24 (100.0%) 13/13 (100.0%) 5/5 (100.0%)
+stylistic closed-set forks (, vs. )) on 100% non-repetitive code under extreme < 12% bud-
+gets; optional 15-line plugins (salience_mode="hybrid"), Neocortex Online-TTT gradi-
+ents, or a future 1-layer learned leverage gate resolve ties cleanly.
+4. Shadow-Mode Parity on Fine-Tuned Models & 16 GB Edge Deployment: Al-
+though our live 48 GB L40S v0.4.0 benchmark proves zero-shot end-to-end generative
+parity across all 5 suites on oﬀ-the-shelf Qwen4-35B-A3B-TableFree, operators deploy-
+ing custom domain ﬁne-tuned models should still run shadow-mode generative parity
+(benchmarks/bench_generative_suite.py) before enabling active serving. On consumer
+16 GB laptops and air-gapped workstations, replacing 1.3–32.0 GiB of dynamic KV cache
+with a ﬂat 27.19 MiB register (< 0.2% of RAM) removes the primary memory barrier to
+128k+ local reasoning.
+14
+7 Conclusion
+Real-world code and language lie 4–6 orders of magnitude inside BF16 KV-cache storage and
+exhibit sublinear predictive mutual information decay. By uniting noise-shielded, trust-region-
+bounded Neocortex fast weights (≥ 90% B) governed by the Online-TTT Trust-Region & Synap-
+tic Habituation Law, a Zero-Regex Minimal Domain-General Semantic Hippocampus (≤ 10% B)
+with once-per-session KV materialization and optional domain plugins, and a calibrated 128 B
+Whole-Symbol Bloom SPILL boundary, Hybrid CLS-v2 achieves strictly ﬂat 27.19 MiB register
+memory, ﬂat 35.53 GiB ± 2.5 MiB VRAM, 100.0% end-to-end generative parity across RULER
+(4k → 64k), Legal Contracts + update_diff() (16k/32k, 16.16× diﬀ speedup), Zero-Regex
+French+SQL (KL = 0.00279 nats), and Fail-Closed Code Q&A (0 silent false passes) on a single
+48 GB NVIDIA L40S—providing a domain-general, reproducible O(1) memory layer for both
+cloud serving and consumer devices.
+References
+[1] Joshua Ainslie, James Lee-Thorp, Michiel de Jong, Yury Zemlyanskiy, Federico Lebrón,
+and Sumit Sanghai. GQA: Training generalized multi-query transformer models from multi-
+head checkpoints. In Proceedings of the 2023 Conference on Empirical Methods in Natural
+Language Processing (EMNLP), pages 4895–4901, 2023.
+[2] Thomas M. Bartol Jr., Cailey Bromer, Justin Kinney, Michael A. Chirillo, Jennifer N.
+Bourne, Kristen M. Harris, and Terrence J. Sejnowski. Nanoconnectomic upper bound on
+the variability of synaptic plasticity. eLife, 4:e10778, 2015.
+[3] Burton H. Bloom. Space/time trade-oﬀs in hash coding with allowable errors. Communi-
+cations of the ACM, 13(7):422–426, 1970.
+[4] Thomas M. Cover and Joy A. Thomas. Elements of Information Theory. Wiley-Interscience,
+2nd edition, 2006.
+[5] DeepSeek-AI. DeepSeek-V2: A strong, economical, and eﬃcient mixture-of-experts lan-
+guage model, 2024.
+[6] gr0010. Qwen4-35B-A3B-TableFree: Hybrid gated deltanet and grouped-query attention
+mixture-of-experts checkpoint (rev. da45ea60c49a). Hugging Face Model Checkpoint,
+2026.
+[7] Wolfgang Hilberg. Der bekannte grenzwert der redundanzfreien information in texten —
+eine fehlinterpretation der shannonschen experimente? Frequenz, 44(9–10):243–248, 1990.
+[8] Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang,
+Lu Wang, and Weizhu Chen. LoRA: Low-rank adaptation of large language models. In
+International Conference on Learning Representations (ICLR), 2022.
+[9] Andrew Jaegle, Felix Gimeno, Andy Brock, Oriol Vinyals, Andrew Zisserman, and João
+Carreira. Perceiver: General perception with iterative attention. In Proceedings of the
+38th International Conference on Machine Learning (ICML), volume 139 of Proceedings of
+Machine Learning Research, pages 4651–4664, 2021.
+[10] Adam Kirsch and Michael Mitzenmacher. Less hashing, same performance: Building a
+better bloom ﬁlter. Random Structures & Algorithms, 33(2):187–218, 2008.
+[11] Edo Liberty. Simple and deterministic matrix sketching. In Proceedings of the 19th
+ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD),
+pages 581–588, 2013.
+15
+[12] James L. McClelland, Bruce L. McNaughton, and Randall C. O’Reilly. Why there are
+complementary learning systems in the hippocampus and neocortex: Insights from the
+successes and failures of connectionist models of learning and memory. Psychological Review,
+102(3):419–457, 1995.
+[13] Ashwin Nayak. Optimal lower bounds for quantum automata and random access codes. In
+Proceedings of the 40th Annual Symposium on Foundations of Computer Science (FOCS),
+pages 369–376, 1999.
+[14] Henry Gordon Rice. Classes of recursively enumerable sets and their decision problems.
+Transactions of the American Mathematical Society, 74(2):358–366, 1953.
+[15] Imanol Schlag, Kazuki Irie, and Jürgen Schmidhuber. Linear transformers are secretly
+fast weight programmers. In Proceedings of the 38th International Conference on Machine
+Learning (ICML), volume 139 of Proceedings of Machine Learning Research, pages 9355–
+9366, 2021.
+[16] Jürgen Schmidhuber. Learning to control fast-weight memories: An alternative to dynamic
+recurrent networks. Neural Computation, 4(1):131–139, 1992.
+[17] C. E. Shannon. A mathematical theory of communication. The Bell System Technical
+Journal, 27(3):379–423, 1948.
+[18] Jianlin Su, Murtadha Ahmed, Yu Lu, Shengfeng Pan, Wen Bo, and Yunfeng Liu. RoFormer:
+Enhanced transformer with rotary position embedding. Neurocomputing, 568:127063, 2024.
+[19] Yu Sun, Xinhao Li, Karan Dalal, Jiarui Xu, Arjun Vikram, Genghan Zhang, Yann Dubois,
+Xinlei Chen, Xiaolong Wang, Sanmi Koyejo, Tatsunori Hashimoto, and Carlos Guestrin.
+Learning to (learn at test time): RNNs with expressive hidden states, 2024.
+[20] Symbolia. OpenPremise: Compositional formal veriﬁcation models and combinators in
+Lean 4. Apache-2.0 Open-Source Formal Library, 2026.
+[21] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N.
+Gomez, Łukasz Kaiser, and Illia Polosukhin. Attention is all you need. In Advances in
+Neural Information Processing Systems (NeurIPS), volume 30, 2017.
+[22] Guangxuan Xiao, Yuandong Tian, Beidi Chen, Song Han, and Mike Lewis. Eﬃcient stream-
+ing language models with attention sinks. In International Conference on Learning Repre-
+sentations (ICLR), 2024.
+[23] Songlin Yang, Jan Kautz, and Ali Hatamizadeh. Gated delta networks: Improving Mamba2
+with delta rule, 2024.
+16
+Algorithm 1 Prefill: O(L) Compression into Strictly O(1) CLSV2Register
+Require: Model fθ, tokens x1:L, optional source text S, optional SiteTable A0, repo ID r,
+conﬁg c
+Ensure: Strictly O(1) authenticated CLSV2Register with bytes ≤ B
+1: if c.fp32_router_guard then
+2: EnforceFP32Routers(fθ)
+3: end if
+4: Run O(L) chunked forward pass (C, overlap) → surprisal s1:L, pooled hidden ¯h
+5: Compute remp 1:L via Eq. (9) (trailing 512 B window + H0 clamp)
+6: ˜r ← min(s/¯btok, remp); compute ﬂanking ambient ¯a1:L via O(L) preﬁx sums
+7: Boost ¯at ≥ τnoise + 2.0 on structural noise mask (miniﬁed lines, lockﬁle SHA runs)
+8: is_noiset ← I[¯at > τnoise]; gt ← (1 − is_noiset)σ((τnoise − ¯at)/Tnoise)
+9: Cint ← MinimalSemanticSalience(P1:L, s1:L, H1:L, ¯a1:L, is_noise) ▷ +0.04% FLOPs, 0
+regex
+10: C ← Cint if c.salience_mode = "intrinsic" else
+Merge(Cint, OptionalPluginSpans(S, A0, piece_align))
+11: plan ← PlanNeocortexBudget(fθ, B −⌊0.10B⌋, Thybrid, rmax = 32)
+12: if mean(g) < 0.02 then
+13: neo ← ZeroPackedNeocortex(plan) ▷ 100% Regime-3 noise immunity
+14: else
+15: ∆W ← AmortizedHypernetInit(plan, ¯h); ηeﬀ ← η0 min(1, 4/ max(1, Nactive))
+16: for chunk u in Chunks(x1:L, C) do
+17: if mean(gu) < 0.05 or (u > 0 and νu < 0.08) or ¯Lu < 0.35 then continue
+18: end if
+19: 1-step habituated AdamW (LR ηu, clip = 1.0) → Gram-trace clamp Eq. (17) (τF =
+0.15)
+20: end for
+21: neo ← QuantizeINT8(ClampTrustRegion(∆W, 0.97τF ), plan)
+22: end if
+23: Reserve 20% non-noise recency tail; greedily pack ≤ 24 non-overlapping spans from C
+24: Initialize 128 B Bloom B; set B.noise_shed_ratio ← mean(is_noise)
+25: for evicted candidate e ∈C\ selected do
+26: if e is irreducible then WholeSymbolSpillAdd(B, e.symbol, e.excess_bits)
+27: end if
+28: end for
+29: hip ← PackHippocampus(sort_chrono(selected) ∥ tail, B)
+30: assert bytes(hip) ≤⌊0.10B⌋ and bytes(neo) + bytes(hip) ≤ B
+31: return SignHMAC_SHA256(r, neo, hip)
+17
+Algorithm 2 MaterializeSession, Query, and WholeSymbolSpill
+1: procedure MaterializeSession(fθ, reg, dev)
+2: if reg.c.fp32_router_guard then EnforceFP32Routers(fθ)
+3: end if
+4: ∆W ← reg.neo.unpack(dev, bf16 if CUDA else fp32)
+5: Under forward hooks ∆W : (_, kv) ← fθ+∆W (reg.hip.active_tokens, use_cache = True)
+6: skv ← QuantizeOrSnapshotKV(kv, bits = reg.c.kv_quant_bits)
+7: return CLSV2Session(reg, ∆W, skv, hippocampus_preﬁll_calls = 1)
+8: end procedure
+9: procedure Query(fθ, sess, q1:Q, Sq)
+10: spill ← WholeSymbolSpillEval(sess.reg.hip.B, Sq)
+11: past_kv ← sess.skv.materialize_for_query(dev) ▷ Zero raw-token replay
+12: Under forward hooks sess.∆W : logits ← fθ+∆W (q1:Q, past_kv, pos_oﬀset = |hip|)
+13: return CLSV2QueryResult(logits, spill, used_session_kv = (past_kv ̸= ⊥))
+14: end procedure
+15: procedure WholeSymbolSpillEval(B, Sq)
+16: hits ←{s ∈Sq : ∀i ∈{0, . . . , k − 1}, B.bit[hi(norm(s))] = 1}
+17: if popcount(B)/m > 0.50 or B.saturated_fuse = 1 then
+18: return (CAPACITY_EXCEEDED, escalate = True, saturated = True)
+19: end if
+20: if |hits| > 0 or B.excess_dropped_bits ≥ 48.0 then
+21: return (CAPACITY_EXCEEDED, escalate = True, hit = (|hits| > 0))
+22: end if
+23: if B.noise_shed_ratio ≥ 0.80 and B.evicted_count = 0 then
+24: return (NOISE_SHED, escalate = False)
+25: end if
+26: return (WITHIN_CAPACITY, escalate = False)
+27: end procedure
+18

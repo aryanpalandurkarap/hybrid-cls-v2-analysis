@@ -1,0 +1,128 @@
+[
+  {
+    "topic": "Transformer",
+    "title": "Attention Is All You Need",
+    "url": "https://arxiv.org/abs/1706.03762",
+    "use": "Foundational architecture; shape/complexity teaching is independently derived.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "LoRA",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "url": "https://arxiv.org/abs/2106.09685",
+    "use": "Low-rank adaptation precedent.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "TTT",
+    "title": "Learning to (Learn at Test Time): RNNs with Expressive Hidden States",
+    "url": "https://arxiv.org/abs/2407.04620",
+    "use": "Related learned updateable-state architecture, not identical to this implementation.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "Fast weights",
+    "title": "Linear Transformers Are Secretly Fast Weight Programmers",
+    "url": "https://arxiv.org/abs/2102.11174",
+    "use": "Precedent connecting finite fast weights and attention.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "CLS",
+    "title": "Why there are complementary learning systems in the hippocampus and neocortex",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/7624455/",
+    "use": "Biological inspiration; not proof of this engineering design.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "Bloom",
+    "title": "Space/Time Trade-offs in Hash Coding with Allowable Errors",
+    "url": "https://pages.cs.wisc.edu/~markhill/restricted/cacm70_bloom.pdf",
+    "use": "Original membership space/error tradeoff.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "GQA",
+    "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+    "url": "https://arxiv.org/abs/2305.13245",
+    "use": "Native cache-head sharing.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "MLA",
+    "title": "DeepSeek-V2",
+    "url": "https://arxiv.org/abs/2405.04434",
+    "use": "Native latent attention architecture.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "PagedAttention",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "url": "https://arxiv.org/abs/2309.06180",
+    "use": "Serving allocation/sharing, not constant-memory semantic compression.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "FlashAttention",
+    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+    "url": "https://arxiv.org/abs/2205.14135",
+    "use": "Exact attention kernel/IO optimization.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "KIVI",
+    "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+    "url": "https://arxiv.org/abs/2402.02750",
+    "use": "KV precision reduction baseline.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "StreamingLLM",
+    "title": "Efficient Streaming Language Models with Attention Sinks",
+    "url": "https://arxiv.org/abs/2309.17453",
+    "use": "Bounded-window baseline.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "H2O",
+    "title": "Heavy-Hitter Oracle for Efficient Generative Inference",
+    "url": "https://arxiv.org/abs/2306.14048",
+    "use": "Attention-based cache selection.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "SnapKV",
+    "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+    "url": "https://arxiv.org/abs/2404.14469",
+    "use": "Prompt-observation cache selection.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "RAG",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "url": "https://arxiv.org/abs/2005.11401",
+    "use": "External source/index alternative.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "RULER",
+    "title": "RULER: What's the Real Context Size of Your Long-Context Language Models?",
+    "url": "https://arxiv.org/abs/2404.06654",
+    "use": "Evaluation scope: official benchmark broader than these synthetic four-probe subsets.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "Mamba",
+    "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+    "url": "https://arxiv.org/abs/2312.00752",
+    "use": "Alternative pretrained state-space architecture.",
+    "checked_date": "2026-12-25"
+  },
+  {
+    "topic": "Gated DeltaNet",
+    "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+    "url": "https://arxiv.org/abs/2412.06464",
+    "use": "Related real recurrent architecture; CPU scaffold is simplified.",
+    "checked_date": "2026-12-25"
+  }
+]
