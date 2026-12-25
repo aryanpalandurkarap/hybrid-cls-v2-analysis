@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hybrid CLS-v2 · Memory laboratory</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--panel:#fff;--ink:#172530;--muted:#536674;--line:#d5dfe5;--blue:#175db7;--teal:#137568;--amber:#996000;--soft:#eaf1f8}
+@media(prefers-color-scheme:dark){:root{--bg:#10181e;--panel:#19252e;--ink:#e8f0f5;--muted:#afc1cf;--line:#344b5a;--blue:#8dbfff;--teal:#79ddc7;--amber:#ffd17d;--soft:#243744}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:1160px;margin:auto;padding:36px 24px 60px}h1{font-size:clamp(29px,4vw,44px);line-height:1.15;letter-spacing:-.03em;margin:10px 0 16px}h2{font-size:22px;line-height:1.3;margin:0 0 12px}h3{font-size:17px;margin:0 0 8px}p{margin:8px 0 16px}.eyebrow{font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--teal);text-transform:uppercase}.intro{max-width:780px;color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(240px,.75fr) minmax(0,1.8fr);gap:24px;margin-top:28px}.panel{background:var(--panel);padding:24px;border:1px solid var(--line);border-radius:16px}.controls{display:grid;gap:18px}label{display:block;font-size:14px;font-weight:600}input,select{width:100%;accent-color:var(--blue);font:inherit}select{margin-top:6px;background:var(--panel);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:6px}input[type=range]{margin-top:8px;min-height:28px}.value{font-variant-numeric:tabular-nums;color:var(--blue)}.small{font-size:13px;color:var(--muted)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}.stat{padding:14px 0;border-top:1px solid var(--line)}.number{font-size:26px;font-weight:650;line-height:1.3;font-variant-numeric:tabular-nums}.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px}.dot{width:11px;height:11px;display:inline-block;margin-right:6px;border-radius:50%}svg{width:100%;height:auto;display:block;overflow:visible}svg text{font-family:system-ui,sans-serif;fill:var(--muted);font-size:12px}.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 10px;text-align:left;cursor:pointer;min-height:62px}button[aria-pressed=true]{background:var(--soft);border:2px solid var(--blue);padding:13px 9px}button span{display:block;font-size:12px;color:var(--muted)}.architecture{margin-top:28px}.explanation{border-left:3px solid var(--teal);padding:4px 0 4px 18px;min-height:150px}.tag{display:inline-block;padding:3px 8px;background:var(--soft);border-radius:4px;font-size:12px;color:var(--teal);font-weight:600}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)}td{font-variant-numeric:tabular-nums}thead th{font-size:12px;color:var(--muted)}.tablewrap{overflow-x:auto}.measurements{margin-top:28px}.notice{color:var(--amber);font-size:14px}.bars{display:grid;gap:10px;margin:20px 0}.barrow{display:grid;grid-template-columns:150px 1fr 85px;gap:10px;align-items:center;font-size:12px}.track{height:20px;background:var(--soft)}.fill{height:100%;min-width:2px;background:var(--blue)}footer{margin-top:32px;color:var(--muted);font-size:12px}a{color:var(--blue)}:focus-visible{outline:3px solid var(--amber);outline-offset:4px}@media(max-width:780px){.grid{grid-template-columns:1fr}.stages{grid-template-columns:1fr 1fr}.panel{padding:18px}main{padding:24px 14px}.barrow{grid-template-columns:115px 1fr 70px}.number{font-size:22px}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">An independent technical investigation</div>
+<h1>What does “constant memory” include?</h1>
+<p class="intro">Explore the difference between a conventional KV cache, a bounded cold register, and an expanded active session. Formula projections and measurements are labeled separately. This page runs offline and does not execute a language model.</p>
+<div class="grid">
+<section class="panel controls" aria-label="Analytical memory controls">
+<h2>Analytical comparison</h2>
+<label for="length">Original context <output id="lengthValue" class="value"></output><input id="length" type="range" min="12" max="17" step="1" value="17"></label>
+<label for="model">Architecture<select id="model"><option value="hybrid">Hybrid: 10 full-attention layers, 4 KV heads</option><option value="reference">Reference: 64 layers, 8 KV heads</option><option value="small">Illustrative: 32 layers, 8 KV heads</option></select></label>
+<label for="bits">KV storage precision<select id="bits"><option value="8">8 bits per element</option><option value="16">16 bits per element</option><option value="4">4 bits per element (ideal payload)</option></select></label>
+<label for="budget">Cold tensor budget ceiling <output id="budgetValue" class="value"></output><input id="budget" type="range" min="4" max="128" step="4" value="32"></label>
+<p class="small">Head width: 128. Batch: 1. KV = 2 × layers × heads × width × tokens × bits ÷ 8. Quantization scales, recurrent state, model weights and working memory are excluded from this formula.</p>
+</section>
+<section class="panel" aria-label="Projected memory graph">
+<div class="tag">Formula projection · not a benchmark</div>
+<div class="stats" aria-live="polite"><div class="stat"><div class="small">Conventional KV payload</div><div class="number" id="kvValue"></div></div><div class="stat"><div class="small">KV / chosen budget ceiling</div><div class="number" id="ratioValue"></div></div></div>
+<div class="legend"><span><i class="dot" style="background:var(--blue)"></i>Conventional KV</span><span><i class="dot" style="background:var(--teal)"></i>Cold budget ceiling</span></div>
+<svg id="chart" viewBox="0 0 620 290" role="img" aria-label="Memory grows linearly for conventional KV while a chosen cold budget stays flat"></svg>
+<p class="small" id="projectionNote"></p>
+<p class="notice">A budget line does not predict accuracy or actual adapter rank. A warm session adds floating adapters and an excerpt cache; exact fallback still needs the source.</p>
+</section>
+</div>
+<section class="panel architecture">
+<div class="eyebrow">Follow one document</div><h2>Read → learn → keep → decide</h2>
+<div class="stages" role="group" aria-label="Architecture stages">
+<button type="button" data-stage="0" aria-pressed="true"><span>01 · Temporary profile</span>Route the input</button>
+<button type="button" data-stage="1" aria-pressed="false"><span>02 · Packed adapters</span>Learn fast weights</button>
+<button type="button" data-stage="2" aria-pressed="false"><span>03 · Selected excerpts</span>Keep exact spans</button>
+<button type="button" data-stage="3" aria-pressed="false"><span>04 · Eviction policy</span>Check for spill</button>
+</div>
+<div class="explanation" aria-live="polite"><h3 id="stageTitle"></h3><p id="stageText"></p><p class="small" id="stageCaveat"></p></div>
+<p class="small">Activation happens afterward: unpack adapters → prefill retained excerpts once → save their cache. Queries then copy/dequantize that saved cache and run under adapters. Original excerpt positions and omitted context are not restored.</p>
+</section>
+<section class="panel measurements">
+<div class="tag">Measured locally · CPU synthetic model</div><h2 style="margin-top:12px">Cold bytes are only one layer</h2>
+<p class="small">These are captured tensor-storage counts from <code>benchmark-results/independent.json</code>. The random mini-model has width 32 and a 128-token excerpt cap. They are independent of the analytical controls above.</p>
+<div class="bars" id="memoryBars" aria-label="Measured 8192-token memory comparison"></div>
+<div class="tablewrap"><table><thead><tr><th>Original tokens</th><th>Cold register</th><th>Warm session total</th><th>Full resident cache</th><th>Full / warm</th></tr></thead><tbody id="measureRows"></tbody></table></div>
+<p class="small">Warm total includes the cold tensors, floating adapters and packed episodic cache. Query cache copies and the model are additional. The hybrid mini-model's recurrent update is sensitive to chunk partitioning; these measurements demonstrate storage behavior, not real-model answer quality.</p>
+</section>
+<footer>Upstream commit <code>a04ce55df8183e02a0ca57994172657daa39e045</code> · Local run 2026-12-25 · <a href="../README.md">Knowledge repository</a> · <a href="../limitations/production-and-security.md">Reproduced limitations</a></footer>
+</main>
+<script>
+'use strict';
+const measured = [
+{length:512,cold:32124,warm:164508,full:71680,adapter:126976,kv:5408,copy:21632},
+{length:2048,cold:32124,warm:164732,full:268288,adapter:126976,kv:5632,copy:22528},
+{length:8192,cold:32124,warm:164508,full:1054720,adapter:126976,kv:5408,copy:21632}
+];
+const stages = [
+['Route the input','Process local overlapping chunks. Compute next-token surprise and entropy, estimate compressibility, gate sustained noise, and propose important token spans. Optional structural plugins recognize code and document patterns.','Working memory includes arrays proportional to the original length. Intrinsic salience is a proxy for importance, and the full engine still invokes an empirical UUID/hex regex when source bytes are available.'],
+['Learn fast weights','Freeze the base model. Update small LoRA factors on non-noise chunks, damp repeated boilerplate, limit each effective parameter change, and pack the factors as INT8.','The cold adapter payload is small; activation expands it into floating tensors. The “fp8” configuration label also uses the INT8 packer at this commit. No guarantee of exact fact recall follows from a norm limit.'],
+['Keep exact spans','Reserve a recent tail and greedily select high-scoring excerpts into a fixed token buffer. At activation, concatenate and prefill those excerpts to build a reusable cache.','The excerpts use compacted positions. Tuple caches can be quantized, while structured cache objects use a raw fallback. Boundary and incremental-merge checks reproduced unflagged critical-text loss.'],
+['Check for spill','Track some evicted whole symbols, accumulated dropped scores and Bloom saturation. Return WITHIN_CAPACITY, NOISE_SHED or CAPACITY_EXCEEDED.','The core query still returns compressed logits when flagged. An application must honor escalation and supply the source. This policy cannot guarantee detection of facts that were never identified or tracked.']
+];
+const el = id => document.getElementById(id);
+const fmt = bytes => bytes >= 1073741824 ? (bytes/1073741824).toFixed(2)+' GiB' : bytes >= 1048576 ? (bytes/1048576).toFixed(2)+' MiB' : (bytes/1024).toFixed(2)+' KiB';
+function projection(length,preset,bits){const spec={hybrid:[10,4],reference:[64,8],small:[32,8]}[preset];return 2*spec[0]*spec[1]*128*length*bits/8;}
+function render(){
+ const length=2**Number(el('length').value),budget=Number(el('budget').value)*1048576,bits=Number(el('bits').value),preset=el('model').value;
+ const kv=projection(length,preset,bits);
+ el('lengthValue').textContent=length.toLocaleString()+' tokens';el('budgetValue').textContent=fmt(budget);el('kvValue').textContent=fmt(kv);el('ratioValue').textContent=(kv/budget).toFixed(2)+'×';
+ const W=620,H=290,left=65,right=595,top=25,bottom=235,maxY=Math.max(projection(131072,preset,bits),budget)*1.12;
+ const X=l=>left+(Math.log2(l)-12)/5*(right-left),Y=m=>bottom-m/maxY*(bottom-top);
+ let svg='';
+ for(let i=0;i<=4;i++){const val=maxY*i/4,y=Y(val);svg+=`<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${left-10}" y="${y+4}" text-anchor="end">${fmt(val)}</text>`;}
+ for(let p=12;p<=17;p++){const l=2**p;svg+=`<text x="${X(l)}" y="${bottom+24}" text-anchor="middle">${l/1024}k</text>`;}
+ const path=[12,13,14,15,16,17].map((p,i)=>`${i?'L':'M'}${X(2**p)},${Y(projection(2**p,preset,bits))}`).join(' ');
+ svg+=`<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="3"/><line x1="${left}" x2="${right}" y1="${Y(budget)}" y2="${Y(budget)}" stroke="var(--teal)" stroke-width="3" stroke-dasharray="7 5"/>`;
+ svg+=`<line x1="${X(length)}" x2="${X(length)}" y1="${top}" y2="${bottom}" stroke="var(--muted)" stroke-dasharray="2 4"/><circle cx="${X(length)}" cy="${Y(kv)}" r="5" fill="var(--blue)"/><text x="330" y="283" text-anchor="middle">Original context tokens (doubling intervals)</text>`;
+ el('chart').innerHTML=svg;
+ el('projectionNote').textContent=bits===4?'The 4-bit line is an ideal packed payload. Real scales, padding, format support and dequantization add costs.':'At 128k, this '+preset+' configuration projects '+fmt(projection(131072,preset,bits))+' of K/V payload.';
+}
+function selectStage(index){document.querySelectorAll('[data-stage]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));el('stageTitle').textContent=stages[index][0];el('stageText').textContent=stages[index][1];el('stageCaveat').textContent=stages[index][2];}
+for(const id of ['length','budget','model','bits'])el(id).addEventListener('input',render);
+document.querySelectorAll('[data-stage]').forEach(button=>button.addEventListener('click',()=>selectStage(Number(button.dataset.stage))));
+el('measureRows').innerHTML=measured.map(row=>`<tr><th scope="row">${row.length.toLocaleString()}</th><td>${fmt(row.cold)}</td><td>${fmt(row.warm)}</td><td>${fmt(row.full)}</td><td>${(row.full/row.warm).toFixed(2)}×</td></tr>`).join('');
+const row=measured[2];
+el('memoryBars').innerHTML=[['Cold register',row.cold,'var(--teal)'],['Warm session',row.warm,'var(--blue)'],['Query cache copy',row.copy,'var(--amber)'],['Full cache at 8192',row.full,'var(--muted)']].map(([name,bytes,color])=>`<div class="barrow"><span>${name}</span><div class="track"><div class="fill" style="width:${100*bytes/row.full}%;background:${color}"></div></div><span>${fmt(bytes)}</span></div>`).join('');
+window.memoryLab={projection,selectStage,render,measured};
+render();selectStage(0);
+</script>
+</body></html>
