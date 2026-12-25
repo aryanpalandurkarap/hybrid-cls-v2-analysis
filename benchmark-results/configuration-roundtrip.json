@@ -1,0 +1,46 @@
+{
+  "scope": "Functional configuration persistence through ordinary serialize/deserialize; no payload modification or cryptographic probing.",
+  "configuration": {
+    "budget_bytes": {
+      "before": 4096,
+      "after": 4096
+    },
+    "salience_mode": {
+      "before": "intrinsic",
+      "after": "hybrid"
+    },
+    "chunk_size": {
+      "before": 512,
+      "after": 256
+    },
+    "chunk_overlap": {
+      "before": 128,
+      "after": 32
+    },
+    "ttt_steps": {
+      "before": 0,
+      "after": 0
+    },
+    "ttt_lr": {
+      "before": 0.007,
+      "after": 0.003
+    },
+    "max_lora_rank": {
+      "before": 4,
+      "after": 32
+    },
+    "tail_fraction": {
+      "before": 0.3,
+      "after": 0.2
+    }
+  },
+  "changed_fields": [
+    "salience_mode",
+    "chunk_size",
+    "chunk_overlap",
+    "ttt_lr",
+    "max_lora_rank",
+    "tail_fraction"
+  ],
+  "tensor_payload_size_preserved": true
+}

@@ -1,0 +1,16 @@
+{
+  "name": "demo-verification",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\verify_demo.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:01:32.823107+00:00",
+  "exit_code": 0,
+  "wall_seconds": 3.3956219000101555,
+  "sampled_peak_tree_rss_bytes": 715718656,
+  "rss_samples": 66,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\demo-verification.log"
+}

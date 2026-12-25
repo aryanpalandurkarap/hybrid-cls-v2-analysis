@@ -1,0 +1,26 @@
+{
+  "required_directories": [
+    "fundamentals",
+    "repository-breakdown",
+    "architecture",
+    "source-code-analysis",
+    "mathematical-analysis",
+    "experiments",
+    "benchmark-results",
+    "competitor-analysis",
+    "limitations",
+    "business-use-cases",
+    "diagrams",
+    "interactive-demo",
+    "sources"
+  ],
+  "deliverable_files_checked": 115,
+  "local_links_checked": 81,
+  "pinned_source_links_checked": 517,
+  "upstream_files_hash_checked": 58,
+  "python_tests": 34,
+  "test_errors_or_failures": 0,
+  "upstream_git_status": "",
+  "demo_verified": true,
+  "errors": []
+}

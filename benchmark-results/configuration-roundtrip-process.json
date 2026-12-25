@@ -1,0 +1,16 @@
+{
+  "name": "configuration-roundtrip",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\configuration_roundtrip.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:11:19.034772+00:00",
+  "exit_code": 0,
+  "wall_seconds": 3.7956686000106856,
+  "sampled_peak_tree_rss_bytes": 222420992,
+  "rss_samples": 74,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\configuration-roundtrip.log"
+}

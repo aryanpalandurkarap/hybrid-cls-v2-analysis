@@ -1,0 +1,22 @@
+{
+  "name": "parity",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "benchmarks/eval_generative_parity.py",
+    "--mode",
+    "dry-run",
+    "--context-length",
+    "4096",
+    "--output",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\parity.json"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:47:42.095210+00:00",
+  "exit_code": 0,
+  "wall_seconds": 25.455221600015648,
+  "sampled_peak_tree_rss_bytes": 1055395840,
+  "rss_samples": 495,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\parity.log"
+}

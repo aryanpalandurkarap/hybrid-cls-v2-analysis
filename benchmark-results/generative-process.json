@@ -1,0 +1,20 @@
+{
+  "name": "generative",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "benchmarks/bench_generative_suite.py",
+    "--mode",
+    "dry-run",
+    "--output",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\generative.json"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:48:07.551682+00:00",
+  "exit_code": 0,
+  "wall_seconds": 21.554907599987928,
+  "sampled_peak_tree_rss_bytes": 408612864,
+  "rss_samples": 422,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\generative.log"
+}

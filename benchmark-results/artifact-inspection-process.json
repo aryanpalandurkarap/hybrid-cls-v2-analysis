@@ -1,0 +1,16 @@
+{
+  "name": "artifact-inspection",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\inspect_artifacts.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:05:53.013205+00:00",
+  "exit_code": 0,
+  "wall_seconds": 1.8451008999836631,
+  "sampled_peak_tree_rss_bytes": 76820480,
+  "rss_samples": 36,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\artifact-inspection.log"
+}

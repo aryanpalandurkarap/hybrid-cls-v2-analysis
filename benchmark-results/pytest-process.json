@@ -1,0 +1,20 @@
+{
+  "name": "pytest",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "-v",
+    "--durations=12",
+    "--junitxml=C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\pytest.xml"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:45:11.373373+00:00",
+  "exit_code": 0,
+  "wall_seconds": 114.68160720000742,
+  "sampled_peak_tree_rss_bytes": 500613120,
+  "rss_samples": 2241,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\pytest.log"
+}

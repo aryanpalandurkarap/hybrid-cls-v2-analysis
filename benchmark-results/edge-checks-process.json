@@ -1,0 +1,16 @@
+{
+  "name": "edge-checks",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\edge_checks.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:05:47.161736+00:00",
+  "exit_code": 0,
+  "wall_seconds": 3.174232799996389,
+  "sampled_peak_tree_rss_bytes": 236769280,
+  "rss_samples": 62,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\edge-checks.log"
+}

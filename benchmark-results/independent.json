@@ -1,0 +1,146 @@
+{
+  "scope": "Synthetic CPU checks; not trained language-model quality evaluation",
+  "checks": {
+    "selection_separator_boundary": {
+      "marker_length": 48,
+      "capacity": 64,
+      "selected_spans": 1,
+      "full_critical_marker_retained": false,
+      "retained_text": "TART_CRITICAL_qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\nTAIL_END_CONTENT",
+      "spill": {
+        "status": "WITHIN_CAPACITY",
+        "should_escalate_to_ol": false,
+        "evicted_symbol_hit": false,
+        "bloom_saturated": false,
+        "bloom_fill_ratio": 0.0,
+        "excess_dropped_bits": 0.0,
+        "noise_shed_ratio": 0.0,
+        "evicted_symbol_count": 0,
+        "matched_symbols": []
+      },
+      "interpretation": "Critical marker clipped by assembly truncation without spill in this constructed profile."
+    },
+    "cache_identity": {
+      "same_session_object": true,
+      "retains_old_context": true,
+      "retains_new_context": false
+    },
+    "intrinsic_engine_empirical_regex": {
+      "regex_finditer_calls": 1,
+      "scope": "_compute_empirical_bpb invokes UUID/hex regex even when salience_mode=intrinsic; semantic_salience.py itself has no regex."
+    },
+    "fp8_label": {
+      "plan_dtype": "fp8",
+      "actual_tensor_dtype": "torch.int8"
+    },
+    "replacement_semantics": {
+      "old_predicate_retained": true,
+      "new_predicate_retained": true,
+      "interpretation": "update_diff merges memory; it is not a source patch/deletion engine."
+    },
+    "gram_norm": {
+      "trace_norm": 5.294781926809245,
+      "dense_norm": 5.2947821617126465,
+      "absolute_error": 2.3490340161913537e-07
+    },
+    "quantization": [
+      {
+        "bits": 4,
+        "packed_plus_scales_bytes": 39,
+        "float32_input_bytes": 120,
+        "max_abs_error": 0.1651819944381714,
+        "max_half_scale": 0.17531606554985046
+      },
+      {
+        "bits": 8,
+        "packed_plus_scales_bytes": 54,
+        "float32_input_bytes": 120,
+        "max_abs_error": 0.008123397827148438,
+        "max_half_scale": 0.009663090109825134
+      }
+    ]
+  },
+  "memory_comparison": [
+    {
+      "length_tokens": 512,
+      "register_tensor_bytes": 32124,
+      "serialized_bytes": 33764,
+      "session_adapter_tensor_bytes": 126976,
+      "session_kv_bytes": 5408,
+      "session_all_tensor_bytes": 164508,
+      "query_materialized_kv_bytes": 21632,
+      "full_resident_cache_tensor_bytes": 71680,
+      "cls_prefill_ms": 2427.058900007978,
+      "standard_cached_prefill_ms": 12.974900018889457,
+      "full_warm_query_p50_ms": 3.4755999804474413,
+      "cls_warm_query_p50_ms": 5.521799990674481,
+      "next_token_kl_nats": 0.0004963131505064666,
+      "top1_agrees": false,
+      "spill": {
+        "status": "WITHIN_CAPACITY",
+        "should_escalate_to_ol": false,
+        "evicted_symbol_hit": false,
+        "bloom_saturated": false,
+        "bloom_fill_ratio": 0.0,
+        "excess_dropped_bits": 0.0,
+        "noise_shed_ratio": 0.0,
+        "evicted_symbol_count": 0,
+        "matched_symbols": []
+      }
+    },
+    {
+      "length_tokens": 2048,
+      "register_tensor_bytes": 32124,
+      "serialized_bytes": 33769,
+      "session_adapter_tensor_bytes": 126976,
+      "session_kv_bytes": 5632,
+      "session_all_tensor_bytes": 164732,
+      "query_materialized_kv_bytes": 22528,
+      "full_resident_cache_tensor_bytes": 268288,
+      "cls_prefill_ms": 98.63079999922775,
+      "standard_cached_prefill_ms": 65.43190000229515,
+      "full_warm_query_p50_ms": 4.241399990860373,
+      "cls_warm_query_p50_ms": 5.566099978750572,
+      "next_token_kl_nats": 0.005056653171777725,
+      "top1_agrees": false,
+      "spill": {
+        "status": "WITHIN_CAPACITY",
+        "should_escalate_to_ol": false,
+        "evicted_symbol_hit": false,
+        "bloom_saturated": false,
+        "bloom_fill_ratio": 0.0,
+        "excess_dropped_bits": 0.0,
+        "noise_shed_ratio": 0.0,
+        "evicted_symbol_count": 0,
+        "matched_symbols": []
+      }
+    },
+    {
+      "length_tokens": 8192,
+      "register_tensor_bytes": 32124,
+      "serialized_bytes": 33773,
+      "session_adapter_tensor_bytes": 126976,
+      "session_kv_bytes": 5408,
+      "session_all_tensor_bytes": 164508,
+      "query_materialized_kv_bytes": 21632,
+      "full_resident_cache_tensor_bytes": 1054720,
+      "cls_prefill_ms": 320.4453999933321,
+      "standard_cached_prefill_ms": 416.92769998917356,
+      "full_warm_query_p50_ms": 4.590199998347089,
+      "cls_warm_query_p50_ms": 4.907299997285008,
+      "next_token_kl_nats": 0.022525187581777573,
+      "top1_agrees": false,
+      "spill": {
+        "status": "WITHIN_CAPACITY",
+        "should_escalate_to_ol": false,
+        "evicted_symbol_hit": false,
+        "bloom_saturated": false,
+        "bloom_fill_ratio": 0.0,
+        "excess_dropped_bits": 0.0,
+        "noise_shed_ratio": 0.0,
+        "evicted_symbol_count": 0,
+        "matched_symbols": []
+      }
+    }
+  ]
+}

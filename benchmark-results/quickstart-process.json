@@ -1,0 +1,16 @@
+{
+  "name": "quickstart",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "examples/quickstart_o1_memory.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:47:06.056364+00:00",
+  "exit_code": 0,
+  "wall_seconds": 7.152187600004254,
+  "sampled_peak_tree_rss_bytes": 396312576,
+  "rss_samples": 140,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\quickstart.log"
+}

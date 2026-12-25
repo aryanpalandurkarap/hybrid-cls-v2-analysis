@@ -1,0 +1,4 @@
+length_tokens,register_tensor_bytes,serialized_bytes,session_all_tensor_bytes,full_resident_cache_tensor_bytes,query_materialized_kv_bytes
+512,32124,33764,164508,71680,21632
+2048,32124,33769,164732,268288,22528
+8192,32124,33773,164508,1054720,21632

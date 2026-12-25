@@ -1,0 +1,16 @@
+{
+  "name": "worked-trace",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\worked_trace.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:08:48.048579+00:00",
+  "exit_code": 0,
+  "wall_seconds": 5.233036599995103,
+  "sampled_peak_tree_rss_bytes": 306987008,
+  "rss_samples": 102,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\worked-trace.log"
+}

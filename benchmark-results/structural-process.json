@@ -1,0 +1,22 @@
+{
+  "name": "structural",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "benchmarks/reproduce_o1_kvcache.py",
+    "--mode",
+    "dry-run",
+    "--lengths",
+    "4096,16384,65536,131072",
+    "--output",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\benchmark-results\\structural.json"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:47:13.210352+00:00",
+  "exit_code": 0,
+  "wall_seconds": 28.883965200016974,
+  "sampled_peak_tree_rss_bytes": 422887424,
+  "rss_samples": 565,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\structural.log"
+}

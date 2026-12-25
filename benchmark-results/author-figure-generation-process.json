@@ -1,0 +1,19 @@
+{
+  "name": "author-figure-generation",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream\\assets\\generate_figures.py",
+    "--no-png",
+    "--out-dir",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\sources\\author-reported\\regenerated-figures"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:02:24.999592+00:00",
+  "exit_code": 0,
+  "wall_seconds": 0.36629080001148395,
+  "sampled_peak_tree_rss_bytes": 30986240,
+  "rss_samples": 7,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\author-figure-generation.log"
+}

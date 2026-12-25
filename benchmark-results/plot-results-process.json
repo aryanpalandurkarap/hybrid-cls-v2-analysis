@@ -1,0 +1,16 @@
+{
+  "name": "plot-results",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\plot_results.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:05:50.337445+00:00",
+  "exit_code": 0,
+  "wall_seconds": 2.610493000014685,
+  "sampled_peak_tree_rss_bytes": 100458496,
+  "rss_samples": 51,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\plot-results.log"
+}

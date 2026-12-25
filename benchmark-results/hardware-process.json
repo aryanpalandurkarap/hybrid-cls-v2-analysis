@@ -1,0 +1,15 @@
+{
+  "name": "hardware",
+  "command": [
+    "nvidia-smi"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T17:02:23.608071+00:00",
+  "exit_code": 0,
+  "wall_seconds": 1.3905635999981314,
+  "sampled_peak_tree_rss_bytes": 38621184,
+  "rss_samples": 27,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\hardware.log"
+}

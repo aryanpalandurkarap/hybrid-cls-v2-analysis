@@ -1,0 +1,13 @@
+{
+  "browser": "Installed Chrome, headless Playwright",
+  "title": "Hybrid CLS-v2 \u00b7 Memory laboratory",
+  "default_formula_kv_bytes": 1342177280,
+  "reference_formula_kv_bytes": 34359738368,
+  "formula_controls_passed": true,
+  "stage_controls_passed": true,
+  "measured_data_match": true,
+  "mobile_width": 390,
+  "no_horizontal_overflow": true,
+  "page_errors": [],
+  "external_requests": []
+}

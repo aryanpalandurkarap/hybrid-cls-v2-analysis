@@ -1,0 +1,16 @@
+{
+  "name": "independent",
+  "command": [
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-analysis\\experiments\\independent_checks.py"
+  ],
+  "cwd": "C:\\Users\\91983\\Desktop\\rate limiter\\hybrid-cls-v2-upstream",
+  "started_utc": "2026-12-25T16:51:50.638919+00:00",
+  "exit_code": 0,
+  "wall_seconds": 7.378839499986498,
+  "sampled_peak_tree_rss_bytes": 334954496,
+  "rss_samples": 143,
+  "sample_interval_seconds": 0.05,
+  "timed_out": false,
+  "log": "benchmark-results\\logs\\independent.log"
+}
