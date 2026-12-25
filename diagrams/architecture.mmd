@@ -1,0 +1,21 @@
+flowchart TD
+    A[Authoritative source and token IDs] --> R[Chunk routing: probabilities, empirical rate, noise gate]
+    R --> P[Temporary O L profile and candidate spans]
+    P --> N[Gated online LoRA adaptation]
+    P --> H[Selected exact token spans and recency tail]
+    H --> S[Tracked evictions: Bloom and overflow stats]
+    N --> C[Cold register: packed adapters plus tokens plus spill]
+    H --> C
+    S --> C
+    C --> M[Activate: unpack floating adapters and prefill bounded excerpts]
+    M --> W[Warm session: adapters and episodic KV or recurrent cache]
+    Q[Query tokens and optional symbols] --> D[Spill policy]
+    C --> D
+    W --> F[Copy or dequantize cache; adapted model forward]
+    Q --> F
+    F --> L[Compressed logits and spill decision]
+    D --> L
+    L --> B{Caller honors escalation?}
+    B -->|within policy| O[Decode or return logits]
+    B -->|spill| X[Full-context processing or external retrieval]
+    A --> X

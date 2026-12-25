@@ -1,0 +1,8 @@
+flowchart LR
+    I[Source plus tokens plus offsets: scales with L] --> P[Prefill profile: scales with L]
+    P --> T[Chunk workspace and optimizer: model/rank/chunk dependent]
+    T --> C[Cold payload: at most B tensor bytes]
+    C --> W[Warm: cold plus float adapters plus excerpt cache]
+    W --> Q[Query peak: warm plus cache copy plus activations]
+    Q --> G[Generation: additional query/output cache]
+    I --> E[Exact fallback still needs source]

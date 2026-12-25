@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant App
+    participant Engine
+    participant Router
+    participant Adapter
+    participant Store
+    participant Model
+    App->>Engine: prefill(ids, text, offsets)
+    Engine->>Router: route
+    Router->>Model: local chunk forwards, no past KV
+    Router-->>Engine: ephemeral profile
+    Engine->>Adapter: gated TTT and INT8 pack
+    Adapter->>Model: temporary hooks and chunk gradients
+    Engine->>Store: select spans and track evictions
+    Engine-->>App: cold register
+    App->>Engine: materialize_session
+    Engine->>Model: adapted bounded-token forward once
+    Engine-->>App: warm session
+    loop queries
+        App->>Engine: query(session, query_ids, symbols)
+        Engine->>Store: evaluate spill and prepare cache copy
+        Engine->>Model: adapted query forward
+        Engine-->>App: logits plus spill flag
+        opt spill requires full source
+            App->>Model: application-managed exact context or retrieval
+        end
+    end
