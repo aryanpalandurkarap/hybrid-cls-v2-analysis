@@ -1,0 +1,2 @@
+# Preserve byte-exact evidence and manifest hashes across archive/checkouts.
+* -text
